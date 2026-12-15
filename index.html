@@ -692,11 +692,12 @@ function renderHeader(){
 }
 let deleted=[],delOpen=false;
 function hideMenu(){const m=document.getElementById("ctx");if(m)m.remove()}
-function showMenu(x,y,items){hideMenu();const m=el("div","ctx");m.id="ctx";m.setAttribute("role","menu");
+let menuJustOpened=false;
+function showMenu(x,y,items){hideMenu();menuJustOpened=true;setTimeout(()=>{menuJustOpened=false},0);const m=el("div","ctx");m.id="ctx";m.setAttribute("role","menu");
   for(const it of items){const b=el("button",null,it.label);b.type="button";b.setAttribute("role","menuitem");b.onclick=()=>{hideMenu();it.fn()};m.append(b)}
   document.body.append(m);const r=m.getBoundingClientRect();
   m.style.left=Math.min(x,innerWidth-r.width-8)+"px";m.style.top=Math.min(y,innerHeight-r.height-8)+"px";m.querySelector("button").focus()}
-document.addEventListener("click",e=>{if(!e.target.closest("#ctx"))hideMenu()});
+document.addEventListener("click",e=>{if(menuJustOpened)return;if(!e.target.closest("#ctx"))hideMenu()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")hideMenu()});
 addEventListener("scroll",hideMenu,true);
 function render(){
