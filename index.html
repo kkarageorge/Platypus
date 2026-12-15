@@ -336,6 +336,17 @@ h1.has-logo{display:flex;align-items:center;gap:10px}h1.has-logo .logo{height:38
 .n-tb .tb.on{background:var(--cell);border-color:var(--accent)}
 .n-sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
 #n-open{font-size:14px;margin-left:6px;color:var(--accent)}
+.n-tb{gap:2px!important;padding:6px 0 8px}
+.n-tb .tb.ico{display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-color:transparent;background:transparent;color:var(--fg);border-radius:6px}
+.n-tb .tb.ico:hover{background:var(--cell);border-color:var(--line)}
+.n-tb .tb.ico.on{background:var(--cell);border-color:var(--accent);color:var(--accent)}
+.n-tb .tb.ico:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.n-meetbtn{display:inline-flex;align-items:center;gap:6px;font-weight:bold;padding:0 12px!important;height:34px;border-radius:17px!important;color:#C50F1F;border-color:#C50F1F!important}
+.n-meetbtn:hover{background:#FDE7E9!important}
+.n-meetbtn.live{color:#fff!important;background:#C50F1F!important}
+.n-tb .tb[data-tbl]{height:30px;font-size:13px;border-radius:6px}
+.n-sep{margin:6px 6px!important}
+
 .n-linkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0}
 .n-linkbar input{flex:1 1 240px;min-width:0}
 .n-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#EFF6FC;color:#0F548C;border-radius:4px;padding:8px 12px;font-size:14px}
@@ -1427,31 +1438,32 @@ function applyLink(){
   else{const a=mk("a",null,u);a.href=u;exec("insertHTML",a.outerHTML+"&nbsp;")}
 }
 const TB=[
-  {t:"Heading",f:()=>exec("formatBlock","<h2>")},
-  {t:"Subheading",f:()=>exec("formatBlock","<h3>")},
-  {t:"Normal text",f:()=>exec("formatBlock","<p>")},
+  {t:"Heading",title:"Heading",ic:"M4 12h8M4 18V6M12 18V6M17 12l3-2v8",f:()=>exec("formatBlock","<h2>")},
+  {t:"Subheading",title:"Subheading",ic:"M4 12h8M4 18V6M12 18V6M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1",f:()=>exec("formatBlock","<h3>")},
+  {t:"Normal text",title:"Normal text",ic:"M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 0 0 0 9H13",f:()=>exec("formatBlock","<p>")},
   0,
-  {t:"B",title:"Bold (Ctrl+B)",css:"font-weight:bold",f:()=>exec("bold"),q:"bold"},
-  {t:"I",title:"Italic (Ctrl+I)",css:"font-style:italic",f:()=>exec("italic"),q:"italic"},
-  {t:"U",title:"Underline (Ctrl+U)",css:"text-decoration:underline",f:()=>exec("underline"),q:"underline"},
+  {t:"B",ic:"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8",title:"Bold (Ctrl+B)",f:()=>exec("bold"),q:"bold"},
+  {t:"I",ic:"M19 4h-9M14 20H5M15 4 9 20",title:"Italic (Ctrl+I)",f:()=>exec("italic"),q:"italic"},
+  {t:"U",ic:"M6 4v6a6 6 0 0 0 12 0V4M4 20h16",title:"Underline (Ctrl+U)",f:()=>exec("underline"),q:"underline"},
   0,
-  {t:"• Bullets",title:"Bulleted list (Ctrl+.)",f:()=>listCmd("insertUnorderedList")},
-  {t:"1. Numbers",title:"Numbered list (Ctrl+/)",f:()=>listCmd("insertOrderedList")},
-  {t:"☑ Tick boxes",title:"Tick box list",f:todo},
+  {t:"• Bullets",ic:"M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13",title:"Bulleted list (Ctrl+.)",f:()=>listCmd("insertUnorderedList")},
+  {t:"1. Numbers",ic:"M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1",title:"Numbered list (Ctrl+/)",f:()=>listCmd("insertOrderedList")},
+  {t:"☑ Tick boxes",ic:"m3 17 2 2 4-4m-6-8 2 2 4-4M13 6h8M13 12h8M13 18h8",title:"Tick box list",f:todo},
   0,
-  {t:"Table",f:insertTable},
+  {t:"Table",title:"Insert a table",ic:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 3v18M3 9h18M3 15h18",f:insertTable},
   {t:"+ Row",tbl:1,f:addRow},
   {t:"+ Column",tbl:1,f:addCol},
   {t:"− Row",tbl:1,f:delRow,title:"Delete this row"},
   {t:"− Column",tbl:1,f:delCol,title:"Delete this column"},
   0,
-  {t:"Link",f:openLink},
-  {t:"Clear format",title:"Remove bold, italic and links from the selection",f:()=>{exec("removeFormat");exec("unlink")}}
+  {t:"Link",title:"Add a link (Ctrl+K)",ic:"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",f:openLink},
+  {t:"Clear format",ic:"M4 7V4h16v3M5 20h6M13 4 8 20m7-5 5 5m0-5-5 5",title:"Remove bold, italic and links from the selection",f:()=>{exec("removeFormat");exec("unlink")}}
 ];
+function svgIc(d){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'}
 const tb=$n("n-tb");
 TB.forEach(b=>{
   if(!b){tb.append(mk("span","n-sep"));return}
-  const x=mk("button","tb",b.t);x.type="button";x.title=b.title||b.t;if(b.css)x.style.cssText=b.css;if(b.tbl){x.hidden=true;x.dataset.tbl="1"}
+  const x=mk("button",b.ic?"tb ico":"tb",b.ic?null:b.t);x.type="button";x.title=b.title||b.t;x.setAttribute("aria-label",x.title);if(b.ic)x.innerHTML=svgIc(b.ic);if(b.css)x.style.cssText=b.css;if(b.tbl){x.hidden=true;x.dataset.tbl="1"}
   if(b.q)x.dataset.q=b.q;
   x.addEventListener("mousedown",e=>e.preventDefault());
   x.onclick=()=>{if(body.isContentEditable)b.f()};
@@ -1470,7 +1482,7 @@ if(window.claude&&claude.use){
   }).catch(()=>{});
   claude.use("downloads").then(d=>{dlNs=d}).catch(()=>{});
 }
-const mBtn=mk("button","tb n-meetbtn","● Meeting");mBtn.type="button";
+const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=svgIc("M12 19v3M19 10v2a7 7 0 0 1-14 0v-2M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z")+"<span>Meeting</span>";mBtn.type="button";
 mBtn.title="Meeting mode: records the meeting, writes a transcript, and shows what you type in blue";
 mBtn.addEventListener("mousedown",e=>e.preventDefault());
 mBtn.onclick=()=>{if(meet)endMeeting();else startMeeting()};
@@ -1493,7 +1505,7 @@ function startMeeting(){
       r.ondataavailable=e=>{if(e.data&&e.data.size)m.chunks.push(e.data)};r.start(5000);m.audio="on";mStat();
     }).catch(()=>{if(meet){meet.audio="no";mStat()}});
   }else meet.audio="no";
-  mBtn.textContent="■ End meeting";mBtn.classList.add("live");
+  mBtn.innerHTML=svgIc("M6 6h12v12H6z")+"<span>End meeting</span>";mBtn.classList.add("live");
   $n("n-meetbar").hidden=false;$n("n-mdot").hidden=false;$n("n-mlive").textContent="";
   meet.timer=setInterval(()=>{if(meet)$n("n-mtime").textContent=fmtDur(Date.now()-meet.start)},1000);
   $n("n-mtime").textContent="0:00";mStat();
@@ -1526,7 +1538,7 @@ function transcriptNodes(m,end){
 }
 async function endMeeting(){
   const m=meet;if(!m)return;meet=null;const end=Date.now();clearInterval(m.timer);
-  mBtn.textContent="● Meeting";mBtn.classList.remove("live");$n("n-mdot").hidden=true;
+  mBtn.innerHTML=svgIc("M12 19v3M19 10v2a7 7 0 0 1-14 0v-2M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z")+"<span>Meeting</span>";mBtn.classList.remove("live");$n("n-mdot").hidden=true;
   $n("n-mstat").textContent="Finishing…";$n("n-mlive").textContent="";
   if(dictNs&&m.dictOn){try{await dictNs.stop()}catch(e){}}
   /* audio */
