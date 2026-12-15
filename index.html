@@ -1484,7 +1484,7 @@ if(window.claude&&claude.use){
   }).catch(()=>{});
   claude.use("downloads").then(d=>{dlNs=d}).catch(()=>{});
 }
-const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting</span>";mBtn.setAttribute("aria-pressed","false");mBtn.type="button";
+const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.type="button";
 mBtn.title="Meeting mode: tick on and what you type shows in blue";
 mBtn.addEventListener("mousedown",e=>e.preventDefault());
 mBtn.onclick=()=>{if(meet)endMeeting();else startMeeting()};
@@ -1507,7 +1507,7 @@ function startMeeting(){
       r.ondataavailable=e=>{if(e.data&&e.data.size)m.chunks.push(e.data)};r.start(5000);m.audio="on";mStat();
     }).catch(()=>{if(meet){meet.audio="no";mStat()}});
   }else meet.audio="no";
-  mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 12l3 3 5-6")+"<span>Meeting</span>";mBtn.setAttribute("aria-pressed","true");mBtn.classList.add("live");
+  mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 12l3 3 5-6")+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","true");mBtn.classList.add("live");
   $n("n-meetbar").hidden=false;$n("n-mdot").hidden=false;$n("n-mlive").textContent="";
   meet.timer=setInterval(()=>{if(meet)$n("n-mtime").textContent=fmtDur(Date.now()-meet.start)},1000);
   $n("n-mtime").textContent="0:00";mStat();
@@ -1540,7 +1540,7 @@ function transcriptNodes(m,end){
 }
 async function endMeeting(){
   const m=meet;if(!m)return;meet=null;const end=Date.now();clearInterval(m.timer);
-  mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting</span>";mBtn.setAttribute("aria-pressed","false");mBtn.classList.remove("live");$n("n-mdot").hidden=true;
+  mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.classList.remove("live");$n("n-mdot").hidden=true;
   $n("n-mstat").textContent="Finishing…";$n("n-mlive").textContent="";
   if(dictNs&&m.dictOn){try{await dictNs.stop()}catch(e){}}
   /* audio */
