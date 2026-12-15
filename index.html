@@ -1547,7 +1547,7 @@ async function endMeeting(){
   let audioMsg="";
   if(m.rec&&m.rec.state!=="inactive"){await new Promise(res=>{m.rec.onstop=res;try{m.rec.stop()}catch(e){res()}})}
   if(m.stream)m.stream.getTracks().forEach(t=>t.stop());
-  if(m.chunks.length){lastRec={blob:new Blob(m.chunks,{type:(m.rec&&m.rec.mimeType)||"audio/webm"}),name:(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10)+" recording.webm"}}
+  if(m.chunks.length){lastRec={blob:new Blob(m.chunks,{type:(m.rec&&m.rec.mimeType)||"audio/webm"}),name:(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10)+" notes.webm"}}
   /* 15-Dec: nothing shown; files go straight to Downloads */
   const base=(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10);
   if(lastRec&&lastRec.blob.size>0){await dlFile(lastRec.name,lastRec.blob)}
