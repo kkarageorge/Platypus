@@ -45,7 +45,7 @@ function gate(errText){
   ms.hidden=true;or.textContent="Get a sign-in link by email";
   fetch(SB_URL+"/auth/v1/settings",{headers:{apikey:SB_KEY}}).then(r=>r.json()).then(j=>{if(j&&j.external&&j.external.azure){ms.hidden=false;or.textContent="Or get a sign-in link by email"}}).catch(()=>{});
   ms.onclick=async()=>{msg.className="msg";msg.textContent="Opening Microsoft sign-in…";
-    const{error}=await sb.auth.signInWithOAuth({provider:"azure",options:{scopes:"openid email profile offline_access",redirectTo:HOME}});
+    const{error}=await sb.auth.signInWithOAuth({provider:"azure",options:{scopes:"openid email profile offline_access",redirectTo:HOME,queryParams:{prompt:"select_account"}}});
     if(error){msg.className="msg err";msg.textContent="Microsoft sign-in is not switched on yet. Use the email link for now."}};
   ln.onclick=async()=>{const v=(em.value||"").trim();if(!/.+@.+\..+/.test(v)){msg.className="msg err";msg.textContent="Type your email first.";return}
     ln.disabled=true;msg.className="msg";msg.textContent="Sending…";
