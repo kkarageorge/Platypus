@@ -321,7 +321,7 @@ h1.has-logo{display:flex;align-items:center;gap:10px}h1.has-logo .logo{height:38
 .n-tb .tb{min-height:34px}
 .n-stick{position:sticky;top:0;z-index:4;background:var(--card);margin:-16px -28px 0;padding:16px 28px 0;border-radius:8px 8px 0 0}
 .n-meetbtn.live{font-weight:bold}
-.n-meetbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:#EFF6FC;color:#0F548C;border-radius:4px;padding:6px 12px;font-size:14px;margin:6px 0 2px}
+.n-meetbar{display:none!important;flex-wrap:wrap;gap:6px 14px;align-items:center;background:#EFF6FC;color:#0F548C;border-radius:4px;padding:6px 12px;font-size:14px;margin:6px 0 2px}
 .n-meetbar .dot{width:10px;height:10px;border-radius:50%;background:#0F6CBD}
 @keyframes mpulse{50%{opacity:.25}}
 .n-meetbar .key{color:#0F6CBD;font-weight:bold}
@@ -1485,7 +1485,7 @@ if(window.claude&&claude.use){
   claude.use("downloads").then(d=>{dlNs=d}).catch(()=>{});
 }
 const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting</span>";mBtn.setAttribute("aria-pressed","false");mBtn.type="button";
-mBtn.title="Meeting mode: tick on to type in blue and keep a transcript";
+mBtn.title="Meeting mode: tick on and what you type shows in blue";
 mBtn.addEventListener("mousedown",e=>e.preventDefault());
 mBtn.onclick=()=>{if(meet)endMeeting();else startMeeting()};
 tb.insertBefore(mBtn,tb.firstChild);
@@ -1493,7 +1493,7 @@ tb.insertBefore(mk("span","n-sep"),mBtn.nextSibling);
 function fmtDur(ms){const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return h?h+":"+String(m%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0"):m+":"+String(s%60).padStart(2,"0")}
 function mStat(){if(!meet)return;const a=meet.audio==="on"?"Recording audio":meet.audio==="no"?"Audio not available here":"Starting audio…";
   const t=!dictNs?"Transcript not available here":meet.dictOn?"Transcribing":meet.dictErr?"Transcript off":"Transcript starting…";
-  $n("n-mstat").textContent=a+"  ·  "+t+(meet.note?"  ·  "+meet.note:"")}
+  $n("n-mstat").textContent=a+(meet.note?"  ·  "+meet.note:"")}
 function startMeeting(){
   if(!loadedId||!body.isContentEditable)return;
   meet={start:Date.now(),page:loadedId,title:titleIn.value.trim()||"Meeting",lines:[],chunks:[],audio:"",dictOn:false};
@@ -1548,18 +1548,17 @@ async function endMeeting(){
   if(m.rec&&m.rec.state!=="inactive"){await new Promise(res=>{m.rec.onstop=res;try{m.rec.stop()}catch(e){res()}})}
   if(m.stream)m.stream.getTracks().forEach(t=>t.stop());
   if(m.chunks.length){lastRec={blob:new Blob(m.chunks,{type:(m.rec&&m.rec.mimeType)||"audio/webm"}),name:(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10)+" recording.webm"}}
-  /* transcript into the page */
-  if(m.lines.length){
-    if(loadedId===m.page){const last=body.lastElementChild;if(last&&!(last.tagName==="P"&&!last.textContent.trim())){const bp=document.createElement("p");bp.append(document.createElement("br"));body.append(bp)}body.append(transcriptNodes(m,end));const p=document.createElement("p");p.append(document.createElement("br"));body.append(p);changed()}
-    else if(ndb){const pg=pages.find(x=>x.id===m.page);if(pg){const d=document.createElement("div");d.append(transcriptNodes(m,end));try{await ndb.doc("pages/"+m.page).update({html:(pg.html||"")+d.innerHTML,text:((pg.text||"")+"\n\nMeeting transcript\n"+m.lines.map(l=>l.text).join("\n")).trim(),updatedAt:now(),updatedBy:"kk"})}catch(e){}}}
-  }
-  const bits=["Meeting ended after "+fmtDur(end-m.start)];
-  bits.push(m.lines.length?"transcript added at the end of the page":"no transcript was captured");
-  if(!lastRec&&m.audio!=="on")bits.push("no audio was recorded in this window");
-  $n("n-mstat").textContent=bits.join("  ·  ")+".";
-  if(lastRec){const b=mk("button","btn small primary","Save recording ("+(lastRec.blob.size/1048576).toFixed(1)+" MB)");b.type="button";b.id="n-msave";b.onclick=saveRec;$n("n-meetbar").append(b)}
-  const x=mk("button","btn small quiet","Close");x.type="button";x.id="n-mclose";x.onclick=()=>{if(lastRec&&!confirmLeave())return;$n("n-meetbar").hidden=true;[...$n("n-meetbar").querySelectorAll("#n-msave,#n-mclose")].forEach(e=>e.remove());lastRec=null};
-  $n("n-meetbar").append(x);
+  /* 15-Dec: nothing shown; files go straight to Downloads */
+  const base=(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10);
+  if(lastRec&&lastRec.blob.size>0){await dlFile(lastRec.name,lastRec.blob)}
+  lastRec=null;
+  if(m.lines.length){const tm=d=>new Date(d).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"});
+    const txt=m.title+"\r\n"+new Date(m.start).toLocaleDateString("en-AU")+"  "+tm(m.start)+" to "+tm(end)+"\r\n\r\n"+m.lines.map(l=>"["+tm(l.t)+"] "+l.text).join("\r\n")+"\r\n";
+    await dlFile(base+" transcript.txt",new Blob([txt],{type:"text/plain"}))}
+}
+async function dlFile(name,blob){
+  if(dlNs){try{await dlNs.save({filename:name,data:blob});return}catch(e){}}
+  try{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){}
 }
 function confirmLeave(){const b=$n("n-msave");if(b){b.textContent="Not saved yet: click to save, or Close again to discard";b.dataset.warned="1";if($n("n-mclose").dataset.warned){return true}$n("n-mclose").dataset.warned="1";return false}return true}
 async function saveRec(){
@@ -1569,7 +1568,7 @@ async function saveRec(){
   try{const u=URL.createObjectURL(lastRec.blob),a=document.createElement("a");a.href=u;a.download=lastRec.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);b.textContent="Recording saved to your Downloads";b.disabled=true;lastRec=null}
   catch(e){b.textContent="Could not save the recording here"}
 }
-addEventListener("beforeunload",e=>{if(meet||lastRec){e.preventDefault();e.returnValue=""}});
+addEventListener("beforeunload",e=>{if(meet){e.preventDefault();e.returnValue=""}});
 function tbState(){
   const n=selNode(),inT=!!(n&&n.closest("td,th"));
   tb.querySelectorAll("[data-tbl]").forEach(b=>b.hidden=!inT);
