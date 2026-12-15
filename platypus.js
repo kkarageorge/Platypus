@@ -87,7 +87,13 @@ function emit(name){pending.add(name);if(flushQ)return;flushQ=true;queueMicrotas
 async function load(name){
   const c=col(name);
   const rows=[];let from=0;
-  for(;;){const{data,error}=await sb.from(TABLE).select("id,data").eq("collection",name).range(from,from+999);
+  try{await sb.auth.getSession()}catch(e){} /* refreshes a token that has run out before the first read */
+  for(;;){let data,error;
+    /* 15-Dec: a sign-in token that ran out while the app was closed made the first reads fail, and the page then showed an empty board. Refresh the token and try again. */
+    for(let t=0;;t++){({data,error}=await sb.from(TABLE).select("id,data").eq("collection",name).range(from,from+999));
+      if(!error||t>=4)break;
+      try{if(t===0)await sb.auth.refreshSession();else await sb.auth.getSession()}catch(e){}
+      await new Promise(r=>setTimeout(r,400*(t+1)))}
     if(error)throw error;rows.push(...data);if(data.length<1000)break;from+=1000}
   c.docs=new Map(rows.map(r=>[r.id,r.data]));c.loaded=true;emit(name);
 }
@@ -100,10 +106,10 @@ function realtime(){
     const c=col(row.collection);if(!c.loaded)return;
     if(p.eventType==="DELETE")c.docs.delete(row.id);else c.docs.set(row.id,row.data||{});
     emit(row.collection);
-  }).subscribe(st=>{if(st==="SUBSCRIBED"){/* catch up on anything missed while offline */for(const[n,c]of cols)if(c.loaded)load(n).catch(()=>{})}
+  }).subscribe(st=>{if(st==="SUBSCRIBED"){/* catch up on anything missed while offline */for(const[n,c]of cols){if(c.loaded)load(n).catch(()=>{});else if(c.listeners.size)ensure(n).catch(()=>{})}}
     if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){channel=null;setTimeout(()=>{try{sb.removeAllChannels()}catch(e){}realtime()},3000)}});
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&sb&&session)for(const[n,c]of cols)if(c.loaded)load(n).catch(()=>{})});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&sb&&session)for(const[n,c]of cols){if(c.loaded)load(n).catch(()=>{});else if(c.listeners.size)ensure(n).catch(()=>{})}});
 function newId(){const a="abcdefghijklmnopqrstuvwxyz0123456789",r=crypto.getRandomValues(new Uint8Array(20));let s="";for(const b of r)s+=a[b%36];return s}
 function split(path){const i=path.indexOf("/");if(i<1||path.indexOf("/",i+1)>-1)throw new Error("Bad document path: "+path);return[path.slice(0,i),path.slice(i+1)]}
 function clean(o){return JSON.parse(JSON.stringify(o===undefined?{}:o))}
