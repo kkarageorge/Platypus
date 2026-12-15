@@ -28,7 +28,7 @@ function css(){
 #pl-gate .msg.err{color:#b42318}
 @media (prefers-color-scheme:dark){#pl-gate{background:#0c121c;color:#f2f5fa}#pl-gate .box{background:#223148;border-color:#4a5d7a}#pl-gate p,#pl-gate .or{color:#c3cede}#pl-gate .ms{background:#6fa8dc;color:#0f1622;border-color:#6fa8dc}#pl-gate .ln{background:transparent;color:#6fa8dc;border-color:#6fa8dc}#pl-gate input{background:#141e2d;color:#f2f5fa;border-color:#4a5d7a}}
 #pl-acct{position:fixed;right:10px;bottom:8px;z-index:50;font:12px Arial,sans-serif;color:#34415a;background:transparent;border:0;cursor:pointer;opacity:.7}
-#pl-acct:hover{opacity:1;text-decoration:underline}\n@media (max-width:900px){#pl-acct{position:static;display:block;margin:20px auto 16px;padding:8px 12px;font-size:14px}}`;
+#pl-acct:hover{opacity:1;text-decoration:underline}\n#pl-wrong{max-width:1360px;margin:8px auto 12px;padding:12px 16px;border-radius:8px;background:#FDE7E9;color:#5c0a12;font:15px Arial,sans-serif;line-height:1.5}\n#pl-wrong button{margin-left:8px;font:bold 15px Arial,sans-serif;padding:6px 14px;border-radius:6px;border:0;background:#B10E1C;color:#fff;cursor:pointer}\n@media (max-width:900px){#pl-acct{position:static;display:block;margin:20px auto 16px;padding:8px 12px;font-size:14px}}`;
   document.head.appendChild(s);
 }
 function gate(errText){
@@ -60,6 +60,14 @@ function acct(){
   const a=el("button",{id:"pl-acct",type:"button",title:"Signed in as "+((session&&session.user&&session.user.email)||"")},"Sign out");
   a.onclick=async()=>{await sb.auth.signOut();location.reload()};
   document.body.appendChild(a);
+  /* 15-Dec: another account (such as a work one) signs in fine but sees nothing. Say so, rather than show an empty board. */
+  setTimeout(async()=>{try{const{data,error}=await sb.rpc("platypus_is_owner");if(error||data!==false||document.getElementById("pl-wrong"))return;
+    const em=(session&&session.user&&session.user.email)||"this account";
+    const w=el("div",{id:"pl-wrong",role:"alert"});
+    w.innerHTML="<b>Wrong account.</b> You are signed in as <span></span>, which can't see your Platypus board. Sign out, then sign in with your Petrelis account. ";
+    w.querySelector("span").textContent=em;
+    const b=el("button",{type:"button"},"Sign out");b.onclick=async()=>{await sb.auth.signOut();location.reload()};w.appendChild(b);
+    document.body.insertBefore(w,document.body.firstChild)}catch(e){}},300);
 }
 function boot(){
   css();
