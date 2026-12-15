@@ -19,6 +19,7 @@ function css(){
 #pl-gate h1{font-size:22px;margin:12px 0 4px}
 #pl-gate p{font-size:14px;color:#34415a;margin:6px 0 16px}
 #pl-gate button{font:inherit;font-size:16px;width:100%;padding:11px 14px;border-radius:8px;cursor:pointer}
+#pl-gate .ms[hidden]{display:none}
 #pl-gate .ms{background:#174a7c;color:#fff;border:1px solid #174a7c;font-weight:bold}
 #pl-gate .ln{background:#fff;color:#174a7c;border:1px solid #174a7c;margin-top:8px}
 #pl-gate input{font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:10px;border:1px solid #9fb0c6;border-radius:8px;margin-top:14px}
@@ -41,6 +42,8 @@ function gate(errText){
   const msg=el("div",{class:"msg"+(errText?" err":"")},errText||"");
   b.append(ic,el("h1",null,"Platypus"),el("p",null,"Your task board and notes. Sign in to carry on."),ms,or,em,ln,msg);
   g.append(b);document.body.appendChild(g);
+  ms.hidden=true;or.textContent="Get a sign-in link by email";
+  fetch(SB_URL+"/auth/v1/settings",{headers:{apikey:SB_KEY}}).then(r=>r.json()).then(j=>{if(j&&j.external&&j.external.azure){ms.hidden=false;or.textContent="Or get a sign-in link by email"}}).catch(()=>{});
   ms.onclick=async()=>{msg.className="msg";msg.textContent="Opening Microsoft sign-in…";
     const{error}=await sb.auth.signInWithOAuth({provider:"azure",options:{scopes:"openid email profile offline_access",redirectTo:HOME}});
     if(error){msg.className="msg err";msg.textContent="Microsoft sign-in is not switched on yet. Use the email link for now."}};
