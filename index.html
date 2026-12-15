@@ -1461,6 +1461,7 @@ const TB=[
   {t:"Link",title:"Add a link (Ctrl+K)",ic:"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",f:openLink},
   {t:"Clear format",ic:"M4 7V4h16v3M5 20h6M13 4 8 20m7-5 5 5m0-5-5 5",title:"Remove bold, italic and links from the selection",f:()=>{exec("removeFormat");exec("unlink")}}
 ];
+function swIc(on){return '<svg viewBox="0 0 34 20" width="30" height="18" aria-hidden="true"><rect x="1" y="1" width="32" height="18" rx="9" fill="'+(on?"currentColor":"none")+'" stroke="currentColor" stroke-width="2"/><circle cx="'+(on?24:10)+'" cy="10" r="5.5" fill="'+(on?"#fff":"currentColor")+'"/></svg>'}
 function svgIc(d){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'}
 const tb=$n("n-tb");
 TB.forEach(b=>{
@@ -1484,7 +1485,7 @@ if(window.claude&&claude.use){
   }).catch(()=>{});
   claude.use("downloads").then(d=>{dlNs=d}).catch(()=>{});
 }
-const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.type="button";
+const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=swIc(false)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.type="button";
 mBtn.title="Meeting mode: tick on and what you type shows in blue";
 mBtn.addEventListener("mousedown",e=>e.preventDefault());
 mBtn.onclick=()=>{if(meet)endMeeting();else startMeeting()};
@@ -1507,7 +1508,7 @@ function startMeeting(){
       r.ondataavailable=e=>{if(e.data&&e.data.size)m.chunks.push(e.data)};r.start(5000);m.audio="on";mStat();
     }).catch(()=>{if(meet){meet.audio="no";mStat()}});
   }else meet.audio="no";
-  mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 12l3 3 5-6")+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","true");mBtn.classList.add("live");
+  mBtn.innerHTML=swIc(true)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","true");mBtn.classList.add("live");
   $n("n-meetbar").hidden=false;$n("n-mdot").hidden=false;$n("n-mlive").textContent="";
   meet.timer=setInterval(()=>{if(meet)$n("n-mtime").textContent=fmtDur(Date.now()-meet.start)},1000);
   $n("n-mtime").textContent="0:00";mStat();
@@ -1540,7 +1541,7 @@ function transcriptNodes(m,end){
 }
 async function endMeeting(){
   const m=meet;if(!m)return;meet=null;const end=Date.now();clearInterval(m.timer);
-  mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.classList.remove("live");$n("n-mdot").hidden=true;
+  mBtn.innerHTML=swIc(false)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.classList.remove("live");$n("n-mdot").hidden=true;
   $n("n-mstat").textContent="Finishing…";$n("n-mlive").textContent="";
   if(dictNs&&m.dictOn){try{await dictNs.stop()}catch(e){}}
   /* audio */
@@ -1577,6 +1578,25 @@ function tbState(){
   if(a&&/^https?:\/\//i.test(h)){openA.href=h;openA.hidden=false}else openA.hidden=true;
 }
 document.addEventListener("selectionchange",()=>{if(mod==="notes")tbState()});
+/* 15-Dec: dragging past the end of a line in a list item that holds a sub-list made Chromium put the end of the selection at the start of the item. Put it at the end of the text on that line instead. */
+function caretAt(x,y){if(document.caretPositionFromPoint){const c=document.caretPositionFromPoint(x,y);if(!c)return null;const r=document.createRange();r.setStart(c.offsetNode,c.offset);return r}return document.caretRangeFromPoint?document.caretRangeFromPoint(x,y):null}
+function rectOf(r){if(!r)return null;const rs=r.getClientRects();if(rs.length)return rs[0];const n=r.startContainer;if(n.nodeType===3&&n.length){const q=document.createRange();const o=Math.min(r.startOffset,n.length-1);q.setStart(n,o);q.setEnd(n,o+1);return q.getClientRects()[0]||null}return null}
+let dragFix=0;
+document.addEventListener("mousemove",e=>{
+  if(e.buttons!==1||e.shiftKey||mod!=="notes")return;
+  const bb=body.getBoundingClientRect(),x=Math.min(e.clientX,bb.right-4),y=e.clientY;cancelAnimationFrame(dragFix);
+  dragFix=requestAnimationFrame(()=>{
+    const sel=getSelection();if(!sel.rangeCount||!body.contains(sel.anchorNode))return;
+    const c=caretAt(x,y),rc=rectOf(c);
+    if(rc&&y>=rc.top-2&&y<=rc.bottom+2&&rc.left>x-60)return;
+    const br=body.getBoundingClientRect();
+    for(let x2=x-8;x2>br.left;x2-=8){const c2=caretAt(x2,y),r2=rectOf(c2);
+      if(c2&&r2&&y>=r2.top-2&&y<=r2.bottom+2&&r2.left>=x2-24&&body.contains(c2.startContainer)){
+        if(r2.right<x){/* step to the end of this line */const n=c2.startContainer;if(n.nodeType===3){let o=c2.startOffset;while(o<n.length){const q=document.createRange();q.setStart(n,o);q.setEnd(n,o+1);const qr=q.getClientRects()[0];if(!qr||qr.top>y||qr.bottom<y)break;o++}try{sel.extend(n,o)}catch(err){}return}}
+        try{sel.extend(c2.startContainer,c2.startOffset)}catch(err){}return}}
+  });
+});
+
 $n("n-url-ok").onclick=applyLink;
 $n("n-url").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();applyLink()}if(e.key==="Escape"){$n("n-linkbar").hidden=true;body.focus()}};
 $n("n-url-x").onclick=()=>{$n("n-linkbar").hidden=true;body.focus()};
