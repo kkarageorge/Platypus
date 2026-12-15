@@ -320,9 +320,9 @@ h1.has-logo{display:flex;align-items:center;gap:10px}h1.has-logo .logo{height:38
 .n-tb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line);background:var(--card)}
 .n-tb .tb{min-height:34px}
 .n-stick{position:sticky;top:0;z-index:4;background:var(--card);margin:-16px -28px 0;padding:16px 28px 0;border-radius:8px 8px 0 0}
-.n-meetbtn.live{color:#fff;background:#C50F1F;border-color:#C50F1F;font-weight:bold}
+.n-meetbtn.live{font-weight:bold}
 .n-meetbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:#EFF6FC;color:#0F548C;border-radius:4px;padding:6px 12px;font-size:14px;margin:6px 0 2px}
-.n-meetbar .dot{width:10px;height:10px;border-radius:50%;background:#C50F1F;animation:mpulse 1.4s infinite}
+.n-meetbar .dot{width:10px;height:10px;border-radius:50%;background:#0F6CBD}
 @keyframes mpulse{50%{opacity:.25}}
 .n-meetbar .key{color:#0F6CBD;font-weight:bold}
 #n-mlive{color:#424242;font-style:italic;flex:1 1 200px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -341,9 +341,10 @@ h1.has-logo{display:flex;align-items:center;gap:10px}h1.has-logo .logo{height:38
 .n-tb .tb.ico:hover{background:var(--cell);border-color:var(--line)}
 .n-tb .tb.ico.on{background:var(--cell);border-color:var(--accent);color:var(--accent)}
 .n-tb .tb.ico:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.n-meetbtn{display:inline-flex;align-items:center;gap:6px;font-weight:bold;padding:0 12px!important;height:34px;border-radius:17px!important;color:#C50F1F;border-color:#C50F1F!important}
-.n-meetbtn:hover{background:#FDE7E9!important}
-.n-meetbtn.live{color:#fff!important;background:#C50F1F!important}
+.n-meetbtn{display:inline-flex;align-items:center;gap:6px;font-weight:bold;padding:0 12px!important;height:34px;border-radius:6px!important;color:var(--fg);border-color:var(--line)!important;background:var(--card)}
+.n-meetbtn:hover{background:var(--cell)!important;border-color:var(--accent)!important}
+.n-meetbtn.live{color:#0F6CBD!important;background:#EFF6FC!important;border-color:#0F6CBD!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .n-meetbtn.live{color:#6CB8F6!important;background:#16283d!important;border-color:#6CB8F6!important}}
 .n-tb .tb[data-tbl]{height:30px;font-size:13px;border-radius:6px}
 .n-sep{margin:6px 6px!important}
 
@@ -1483,8 +1484,8 @@ if(window.claude&&claude.use){
   }).catch(()=>{});
   claude.use("downloads").then(d=>{dlNs=d}).catch(()=>{});
 }
-const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=svgIc("M12 19v3M19 10v2a7 7 0 0 1-14 0v-2M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z")+"<span>Meeting</span>";mBtn.type="button";
-mBtn.title="Meeting mode: records the meeting, writes a transcript, and shows what you type in blue";
+const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting</span>";mBtn.setAttribute("aria-pressed","false");mBtn.type="button";
+mBtn.title="Meeting mode: tick on to type in blue and keep a transcript";
 mBtn.addEventListener("mousedown",e=>e.preventDefault());
 mBtn.onclick=()=>{if(meet)endMeeting();else startMeeting()};
 tb.insertBefore(mBtn,tb.firstChild);
@@ -1506,7 +1507,7 @@ function startMeeting(){
       r.ondataavailable=e=>{if(e.data&&e.data.size)m.chunks.push(e.data)};r.start(5000);m.audio="on";mStat();
     }).catch(()=>{if(meet){meet.audio="no";mStat()}});
   }else meet.audio="no";
-  mBtn.innerHTML=svgIc("M6 6h12v12H6z")+"<span>End meeting</span>";mBtn.classList.add("live");
+  mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 12l3 3 5-6")+"<span>Meeting</span>";mBtn.setAttribute("aria-pressed","true");mBtn.classList.add("live");
   $n("n-meetbar").hidden=false;$n("n-mdot").hidden=false;$n("n-mlive").textContent="";
   meet.timer=setInterval(()=>{if(meet)$n("n-mtime").textContent=fmtDur(Date.now()-meet.start)},1000);
   $n("n-mtime").textContent="0:00";mStat();
@@ -1539,7 +1540,7 @@ function transcriptNodes(m,end){
 }
 async function endMeeting(){
   const m=meet;if(!m)return;meet=null;const end=Date.now();clearInterval(m.timer);
-  mBtn.innerHTML=svgIc("M12 19v3M19 10v2a7 7 0 0 1-14 0v-2M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z")+"<span>Meeting</span>";mBtn.classList.remove("live");$n("n-mdot").hidden=true;
+  mBtn.innerHTML=svgIc("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")+"<span>Meeting</span>";mBtn.setAttribute("aria-pressed","false");mBtn.classList.remove("live");$n("n-mdot").hidden=true;
   $n("n-mstat").textContent="Finishing…";$n("n-mlive").textContent="";
   if(dictNs&&m.dictOn){try{await dictNs.stop()}catch(e){}}
   /* audio */
