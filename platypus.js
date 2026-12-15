@@ -28,7 +28,7 @@ function css(){
 #pl-gate .msg.err{color:#b42318}
 @media (prefers-color-scheme:dark){#pl-gate{background:#0c121c;color:#f2f5fa}#pl-gate .box{background:#223148;border-color:#4a5d7a}#pl-gate p,#pl-gate .or{color:#c3cede}#pl-gate .ms{background:#6fa8dc;color:#0f1622;border-color:#6fa8dc}#pl-gate .ln{background:transparent;color:#6fa8dc;border-color:#6fa8dc}#pl-gate input{background:#141e2d;color:#f2f5fa;border-color:#4a5d7a}}
 #pl-acct{position:fixed;right:10px;bottom:8px;z-index:50;font:12px Arial,sans-serif;color:#34415a;background:transparent;border:0;cursor:pointer;opacity:.7}
-#pl-acct:hover{opacity:1;text-decoration:underline}`;
+#pl-acct:hover{opacity:1;text-decoration:underline}\n@media (max-width:900px){#pl-acct{position:static;display:block;margin:20px auto 16px;padding:8px 12px;font-size:14px}}`;
   document.head.appendChild(s);
 }
 function gate(errText){
