@@ -480,6 +480,11 @@ mark{background:#FFEB9C;color:#242424;border-radius:2px}
   #n-body ul,#n-body ol{padding-left:20px!important}
   #n-body ul ul,#n-body ol ol,#n-body ul ol,#n-body ol ul{padding-left:16px!important}
 }
+
+/* 16-Dec: deep links */
+.card.linked,.row-i.linked{outline:3px solid #f59e0b;outline-offset:2px;box-shadow:0 0 0 6px rgba(245,158,11,.25)}
+.sb-name .peek{font-size:13px;color:#7c2d12;background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:2px 8px;margin-left:8px;white-space:nowrap}
+.sb-name .peek .more{font-weight:700;color:#7c2d12;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 </style>
 
 </head><body>
@@ -676,12 +681,52 @@ const isParked=t=>t.parked===true||t.status==="parked";
 function doneVisible(t){const w=Date.parse(t.doneAt||t.updatedAt||"");return !isFinite(w)||Date.now()-w<DONE_DAYS*864e5}
 const sourceOf=t=>t.source==="kk"?"kk":"claude";
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+/* ---- deep links (16-Dec): #board?p=G&b=<bucket>&who=all&by=epic&card=G12  |  #backlog?p=L&st=todo,doing&card=L3  |  #notes?page=<id or title>
+   Link values apply to this visit only; they are not saved as KK's defaults. ---- */
+function readLink(){const h=decodeURIComponent((location.hash||"").slice(1));const i=h.indexOf("?");const base=(i<0?h:h.slice(0,i)).toLowerCase();let q;try{q=new URLSearchParams(i<0?"":h.slice(i+1))}catch(e){q=new URLSearchParams("")}return{base,q}}
+window.readLink=readLink;
+let LINK=readLink();if(!["board","backlog"].includes(LINK.base))LINK=null;
+let peekBucket=null,linkCards=[],linkPending=false;
 let whoFilter=["all","kk","claude"].includes(ls.get("whoFilter2"))?ls.get("whoFilter2"):"kk";
 let groupBy=["epic","owner","none"].includes(ls.get("viewBy2"))?ls.get("viewBy2"):"none";
-let view=location.hash==="#backlog"?"backlog":location.hash==="#board"?"board":(ls.get("view")==="backlog"?"backlog":"board");
+let view=LINK?LINK.base:(ls.get("view")==="backlog"?"backlog":"board");
+function applyLinkSync(L){
+  view=L.base;const q=L.q;
+  const w=(q.get("who")||"").toLowerCase();const wm={all:"all",kk:"kk",mine:"kk",claude:"claude"};
+  if(wm[w])whoFilter=wm[w];else if(q.get("card"))whoFilter="all";
+  const by=(q.get("by")||"").toLowerCase();const bm={epic:"epic",owner:"owner",who:"owner",none:"none"};if(bm[by])groupBy=bm[by];
+  const st=(q.get("st")||q.get("status")||"").toLowerCase();
+  if(st){const m={todo:"todo","to do":"todo",doing:"doing",review:"review",done:"done",all:"*",notdone:"nd"};const set=new Set();
+    st.split(",").map(x=>m[x.trim()]).forEach(x=>{if(x==="*")["todo","doing","review","done"].forEach(y=>set.add(y));else if(x==="nd")["todo","doing","review"].forEach(y=>set.add(y));else if(x)set.add(x)});
+    if(set.size)blSet=set}
+  linkCards=(q.get("card")||"").split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
+  peekBucket=null;linkPending=true;
+}
+function applyLinkData(){
+  if(!linkPending||!LINK)return;linkPending=false;const q=LINK.q;
+  const pv=(q.get("p")||q.get("project")||"").trim();
+  let pr=null;
+  if(pv)pr=projects.find(x=>(x.key||"").toUpperCase()===pv.toUpperCase())||projects.find(x=>x.id===pv)||projects.find(x=>(x.name||"").toLowerCase()===pv.toLowerCase());
+  if(!pr&&linkCards.length){const k=linkCards[0].match(/^([A-Z]+)/);if(k)pr=projects.find(x=>(x.key||"").toUpperCase()===k[1])}
+  if(pr)curProject=pr.id;
+  const bv=(q.get("b")||q.get("bucket")||"").trim();
+  if(bv){const s=projSprints().find(x=>x.id===bv)||projSprints().find(x=>(x.name||"").toLowerCase()===bv.toLowerCase());
+    if(s&&s.state!=="closed"&&!(activeSprint()&&activeSprint().id===s.id))peekBucket=s.id}
+  else if(linkCards.length&&view==="board"){const t=tasks.find(x=>keyOf(x).toUpperCase()===linkCards[0]);const sid=t&&sprintOf(t);if(sid&&!(activeSprint()&&activeSprint().id===sid))peekBucket=sid}
+  render();
+  setTimeout(()=>{const els=linkCards.map(k=>{const t=tasks.find(x=>keyOf(x).toUpperCase()===k);return t&&main.querySelector('[data-id="'+CSS.escape(t.id)+'"]')}).filter(Boolean);
+    els.forEach(e=>e.classList.add("linked"));
+    if(els[0])els[0].scrollIntoView({block:"center",behavior:"smooth"});
+    else if(linkCards.length){const t=tasks.find(x=>keyOf(x).toUpperCase()===linkCards[0]);if(t)openEditor(t)}
+    setTimeout(()=>els.forEach(e=>e.classList.remove("linked")),12000)},120);
+}
+function linkFor(){const q=new URLSearchParams();const p=cur();if(p&&p.key)q.set("p",p.key);
+  if(view==="board"){const b=boardBucket();if(b)q.set("b",b.name||b.id);q.set("by",groupBy)}else{q.set("st",[...blSet].join(","))}
+  q.set("who",whoFilter);return location.origin+location.pathname+"#"+view+"?"+q.toString().replace(/\+/g,"%20")}
 let curProject=ls.get("project")||DEFAULT_PROJECT;
 let blSet;try{blSet=new Set(JSON.parse(ls.get("blStatuses")||"null").filter(x=>["todo","doing","review","done"].includes(x)))}catch(e){}
 if(!blSet||!blSet.size)blSet=new Set(["todo","doing","review"]);
+if(LINK)applyLinkSync(LINK);
 let blOpen=false;
 let tasks=[],projects=[],sprints=[],db=null,loaded=false,editing=null,editingSprint=null,completing=null,editingProject=null,showAllDone=false;
 const got={tasks:false,projects:false,sprints:false};
@@ -710,9 +755,10 @@ const projTasks=()=>tasks.filter(t=>projOf(t)===cur().id);
 /* ---- sprints ---- */
 const projSprints=()=>sprints.filter(s=>s.project===cur().id);
 const activeSprint=()=>projSprints().find(s=>s.state==="active")||null;
+const boardBucket=()=>{if(peekBucket){const s=projSprints().find(x=>x.id===peekBucket);if(s&&s.state!=="closed")return s}return activeSprint()};
 const plannedSprints=()=>projSprints().filter(s=>s.state!=="active"&&s.state!=="closed").sort((a,b)=>(a.order||0)-(b.order||0)||(a.name||"").localeCompare(b.name||""));
 function sprintOf(t){const s=t.sprint&&sprints.find(x=>x.id===t.sprint);if(!s||s.state==="closed")return "";return s.id}
-const inBoard=t=>{const a=activeSprint();return a&&projOf(t)===cur().id&&sprintOf(t)===a.id};
+const inBoard=t=>{const a=boardBucket();return a&&projOf(t)===cur().id&&sprintOf(t)===a.id};
 const onBoard=t=>inBoard(t)&&!t.cleared&&(statusOf(t)!=="done"||doneVisible(t))&&(whoFilter==="all"||sourceOf(t)===whoFilter);
 
 function fmtDate(d){if(!d)return"";const dt=new Date(d+"T00:00:00");return isNaN(dt)?"":dt.toLocaleDateString("en-AU",{day:"numeric",month:"short"})}
@@ -767,9 +813,12 @@ function renderSprintBar(a){
   const top=el("div","sb-top");
   const nm=el("div","sb-name");
   const pick=el("select","sb-pick");pick.setAttribute("aria-label","Bucket shown on the board");
-  for(const b of [a,...plannedSprints()]){const o=el("option",null,b.name||"Bucket");o.value=b.id;pick.append(o)}
-  pick.value=a.id;pick.onchange=()=>focusBucket(pick.value);
-  nm.append(pick);if(a.goal)nm.append(el("span","goal",a.goal));top.append(nm);
+  const act=activeSprint();const opts=[act,a,...plannedSprints()].filter((x,i,arr)=>x&&arr.findIndex(y=>y&&y.id===x.id)===i);
+  for(const b of opts){const o=el("option",null,b.name||"Bucket");o.value=b.id;pick.append(o)}
+  pick.value=a.id;pick.onchange=()=>{peekBucket=null;focusBucket(pick.value)};
+  nm.append(pick);
+  if(peekBucket&&a.id===peekBucket){const pk=el("span","peek","Opened from a link. ");const bk=el("button","more","Back to my board");bk.type="button";bk.onclick=()=>{peekBucket=null;render()};pk.append(bk);nm.append(pk)}
+  if(a.goal)nm.append(el("span","goal",a.goal));top.append(nm);
   const fig=(label,val)=>{const f=el("div","sb-fig");f.append(el("span","sb-label",label),el("span","sb-val",val));return f};
   top.append(fig("Done",done+" of "+all.length));
   top.append(el("span","spacer"));
@@ -780,13 +829,13 @@ function renderSprintBar(a){
   $("sprintbar").append(bar);
 }
 async function focusBucket(id){
-  const cur0=activeSprint();const nx=sprints.find(x=>x.id===id);if(!nx||(cur0&&cur0.id===id))return;
+  const cur0=activeSprint();const nx=sprints.find(x=>x.id===id);if(!nx||(cur0&&cur0.id===id)){render();return}
   if(cur0){cur0.state="planned";}nx.state="active";render();
   if(cur0)await saveDoc("sprints/"+cur0.id,{state:"planned"},false);
   await saveDoc("sprints/"+id,{state:"active"},false);
 }
 function renderBoard(){
-  const a=activeSprint();
+  const a=boardBucket();
   if(!a){
     const box=el("div","nosprint");
     box.append(el("strong",null,"No bucket is on the board in "+cur().name+"."));
@@ -986,7 +1035,7 @@ function moveOptions(selEl,current){
   selEl.value=opts.some(o=>o.v===current)?current:"";
 }
 function rowFor(t){
-  const r=el("div","row-i by-"+sourceOf(t)+(statusOf(t)==="done"?" is-done":""));r.tabIndex=0;r.draggable=true;
+  const r=el("div","row-i by-"+sourceOf(t)+(statusOf(t)==="done"?" is-done":""));r.tabIndex=0;r.draggable=true;r.dataset.id=t.id;
   r.append(el("span","key",keyOf(t)||"–"));
   r.append(el("span","t",t.title||"(untitled)"));
   const tg=tagsFor(t,"row");if(tg)r.append(tg);
@@ -1245,12 +1294,12 @@ $("pform").onsubmit=async e=>{
 };
 $("proj-edit").onclick=()=>openProject(cur());
 $("proj-new").onclick=()=>openProject(null);
-$("proj").onchange=e=>{curProject=e.target.value;ls.set("project",curProject);render()};
+$("proj").onchange=e=>{curProject=e.target.value;peekBucket=null;ls.set("project",curProject);render()};
 
 /* ---- switches ---- */
 function setView(v){view=v;ls.set("view",v);try{history.replaceState(null,"","#"+v)}catch(e){}render()}
 document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
-window.addEventListener("hashchange",()=>{if(location.hash==="#backlog"||location.hash==="#board"){view=location.hash.slice(1);render()}});
+window.addEventListener("hashchange",()=>{const L=readLink();if(L.base==="backlog"||L.base==="board"){if(L.q.toString()){LINK=L;applyLinkSync(L);if(loaded)applyLinkData();else render()}else{view=L.base;render()}}});
 document.querySelectorAll("#who button").forEach(b=>b.onclick=()=>{whoFilter=b.dataset.w;ls.set("whoFilter2",whoFilter);render()});
 $("viewby").onchange=e=>{groupBy=e.target.value;ls.set("viewBy2",groupBy);render()};
 
@@ -1261,7 +1310,7 @@ render();
   try{db=await claude.use("db")}catch(e){db=null}
   if(!db){clearTimeout(timer);loaded=true;setStatus("Sign in to see and change the board.");render();return}
   const fail=()=>{clearTimeout(timer);loaded=true;setStatus("Could not load the board. Refresh to try again.");render()};
-  const ready=()=>{if(got.tasks&&got.projects&&got.sprints){clearTimeout(timer);loaded=true}render()};
+  const ready=()=>{if(got.tasks&&got.projects&&got.sprints){clearTimeout(timer);loaded=true;if(linkPending){applyLinkData();return}}render()};
   db.collection("tasks").onSnapshot(snap=>{got.tasks=true;tasks=snap.docs.map(d=>({id:d.id,...d.data()}));ready()},fail);
   db.collection("projects").onSnapshot(snap=>{got.projects=true;projects=snap.docs.map(d=>({id:d.id,...d.data()}));ready()},fail);
   db.collection("deleted").onSnapshot(snap=>{deleted=snap.docs.map(d=>({id:d.id,...d.data()}));if(view==="backlog")render()},()=>{});
@@ -1301,7 +1350,9 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 try{const fav=document.querySelector('link[rel="icon"]'),lg=$n("ob-logo");if(fav&&lg)lg.src=fav.href}catch(e){}
 
 /* ---------- module switch ---------- */
-let mod=location.hash==="#notes"?"notes":(location.hash==="#board"||location.hash==="#backlog")?"tasks":(store.get("module")==="notes"?"notes":"tasks");
+const L0=readLink();
+let mod=L0.base==="notes"?"notes":(L0.base==="board"||L0.base==="backlog")?"tasks":(store.get("module")==="notes"?"notes":"tasks");
+let notesLink=L0.base==="notes"&&(L0.q.get("page")||"").trim()?L0.q.get("page").trim():"";
 function setMod(m,fromHash){
   mod=m;store.set("module",m);
   $n("mod-tasks").hidden=m!=="tasks";$n("mod-notes").hidden=m!=="notes";
@@ -1311,7 +1362,7 @@ function setMod(m,fromHash){
   document.title=ORG_TITLE;
 }
 document.querySelectorAll("#ob-tabs button").forEach(b=>b.onclick=()=>setMod(b.dataset.m));
-addEventListener("hashchange",()=>{if(location.hash==="#notes")setMod("notes",true);else if(location.hash==="#board"||location.hash==="#backlog")setMod("tasks",true)});
+addEventListener("hashchange",()=>{const L=readLink();if(L.base==="notes"){const pg=(L.q.get("page")||"").trim();if(pg){notesLink=pg;if(loaded)openLinkedPage()}setMod("notes",true)}else if(L.base==="board"||L.base==="backlog")setMod("tasks",true)});
 
 /* ---------- notes state ---------- */
 let ndb=null,started=false,loaded=false;
@@ -1999,9 +2050,11 @@ function fix(){
   remember();
 }
 let openedOnce=false;
+function openLinkedPage(){if(!notesLink)return;const v=notesLink.toLowerCase();const p=pages.find(x=>x.id===notesLink)||pages.find(x=>(x.title||"").trim().toLowerCase()===v);notesLink="";if(p)openPage(p.id);else nStatus("The linked page was not found. It may have been moved or deleted.")}
 function onData(){
   if(!loaded){renderNav();loadEditor();return}
   fix();
+  if(notesLink){openLinkedPage();return}
   if(!openedOnce&&curSec){openedOnce=true;openSet.add(curSec);saveOpen()}
   renderNav();
   if(loadedId!==curPage){loadEditor();return}
