@@ -485,6 +485,20 @@ mark{background:#FFEB9C;color:#242424;border-radius:2px}
 .card.linked,.row-i.linked{outline:3px solid #f59e0b;outline-offset:2px;box-shadow:0 0 0 6px rgba(245,158,11,.25)}
 .sb-name .peek{font-size:13px;color:#7c2d12;background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:2px 8px;margin-left:8px;white-space:nowrap}
 .sb-name .peek .more{font-weight:700;color:#7c2d12;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+
+/* 17-Dec: card editor keeps its title and buttons in view; only the middle scrolls */
+#form{overflow:hidden;padding:0;gap:0;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+#form .f-head{padding:20px 20px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #c9d3e0;flex:0 0 auto}
+#form .f-mid{padding:14px 20px;display:flex;flex-direction:column;gap:12px;overflow:auto;flex:1 1 auto;min-height:0}
+#form .f-foot{padding:12px 20px;border-top:1px solid #c9d3e0;flex:0 0 auto;background:var(--card)}
+/* 17-Dec: whose card. Claude's cards count as not yet checked until KK takes them */
+.f-own{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.f-own .own-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-weight:bold}
+.f-own .own-tag.claude{background:#e8f4f4;color:#0b4f52;border:1px solid #6fb3b5}
+.f-own .own-tag.kk{background:#f3ecfa;color:#4a2370;border:1px solid #b391d4}
+.f-own .own-hint{color:#34415a}
+.f-own button{font:inherit;font-size:14px}
+@media (max-width:600px){#form .f-head,#form .f-mid,#form .f-foot{padding-left:14px;padding-right:14px}}
 </style>
 
 </head><body>
@@ -576,8 +590,12 @@ mark{background:#FFEB9C;color:#242424;border-radius:2px}
 <!-- task editor -->
 <div class="veil" id="veil" hidden>
   <form class="panel" id="form">
+    <div class="f-head">
     <h3 id="ftitle">Edit task</h3>
     <label>Task (one short line)<input id="f-title" maxlength="120" required></label>
+    <div class="f-own" id="f-own"></div>
+    </div>
+    <div class="f-mid">
     <div class="desc">
       <div class="desc-head"><span>Description</span>
         <span class="desc-tools"><button type="button" class="tb" id="d-bullet" title="Bulleted list">&#8226;&#8202;&#8212; Bullets</button><button type="button" class="tb" id="d-in" title="Indent bullet (Tab)">&#8677;</button><button type="button" class="tb" id="d-out" title="Outdent bullet (Shift+Tab)">&#8676;</button></span></div>
@@ -598,7 +616,8 @@ mark{background:#FFEB9C;color:#242424;border-radius:2px}
       <label style="flex:1 1 140px">Epic<select id="f-epic"></select></label>
       <input id="f-due" type="hidden">
     </div>
-    <div class="row">
+    </div>
+    <div class="row f-foot">
       <span>
         <button type="button" class="btn danger" id="f-del">Delete</button>
         <button type="button" class="btn danger" id="f-del2" hidden>Yes, delete</button>
@@ -922,6 +941,7 @@ function renderCell(board,c,ln){
     card.onclick=()=>openEditor(t);
     card.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();
       const items=[{label:"Open",fn:()=>openEditor(t)}];
+      if(sourceOf(t)==="claude")items.push({label:"Make it mine",fn:()=>save(t.id,{source:"kk",acceptedAt:new Date().toISOString()})});
       if(statusOf(t)==="done")items.unshift({label:"Clear from board",fn:()=>save(t.id,{cleared:true})});
       else{
         const sib=list.map(x=>x.id),k=sib.indexOf(t.id),rest=sib.filter(x=>x!==t.id);
@@ -1110,7 +1130,7 @@ function openEditor(t,defaults){
   moveOptions(ssel,t?sprintOf(t):(defaults.sprint||""));
   psel.value=t?valOf(t,"priority"):"medium";
   esel.value=t?valOf(t,"epic"):"other";
-  editing=t?t.id:null;
+  editing=t?t.id:null;draftOwner=t?sourceOf(t):"kk";drawOwner();
   $("ftitle").textContent=t?("Edit "+(keyOf(t)||"task")):"New task in "+cur().name;
   $("f-title").value=t?t.title||"":"";
   $("f-parked").checked=t?isParked(t):!defaults.sprint;
@@ -1122,6 +1142,12 @@ function openEditor(t,defaults){
   $("f-del").hidden=!t;$("f-del2").hidden=true;
   $("veil").hidden=false;$("f-title").focus();
 }
+let draftOwner="kk";
+function drawOwner(){const box=$("f-own");box.textContent="";
+  if(draftOwner==="claude"){box.append(el("span","own-tag claude","Claude's card"),el("span","own-hint","Not checked by you yet."));
+    const b=el("button","btn small primary","Make it mine");b.type="button";b.onclick=()=>{draftOwner="kk";drawOwner()};box.append(b)}
+  else{box.append(el("span","own-tag kk","Your card"));
+    if(editing){const b=el("button","more","Give back to Claude");b.type="button";b.onclick=()=>{draftOwner="claude";drawOwner()};box.append(b)}}}
 const HEADS=["Summary","Detail","Details","Next step","Next steps","Waiting on","Done when","Where","Why"];
 function renderNote(txt){
   const v=$("d-view");v.textContent="";if(!txt||!txt.trim())return;
@@ -1206,6 +1232,7 @@ $("f-del2").onclick=()=>{const id=editing;closeAll();if(id)remove(id)};
 $("form").onsubmit=e=>{
   e.preventDefault();
   const body={title:$("f-title").value.trim(),note:noteText().slice(0,8000),checklist:draftList.map(x=>({...x})),parked:$("f-parked").checked,status:sel.value,epic:esel.value,sprint:ssel.value};
+  if(editing){const t0=tasks.find(x=>x.id===editing);if(t0&&sourceOf(t0)!==draftOwner){body.source=draftOwner;if(draftOwner==="kk")body.acceptedAt=new Date().toISOString()}}
   if(!body.title)return;
   const id=editing;closeAll();
   if(id)save(id,body);else create({...body,project:cur().id,source:"kk"});
