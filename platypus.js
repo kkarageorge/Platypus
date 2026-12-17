@@ -152,17 +152,25 @@ const db={
 /* ---------- dictation: browser speech recognition ---------- */
 function makeDictation(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-  const L={p:new Set(),f:new Set(),s:new Set()};let rec=null,want=false;
+  const L={p:new Set(),f:new Set(),s:new Set()};let rec=null,want=false,timer=null,fast=0,startedAt=0;
   const fire=(set,v)=>set.forEach(f=>{try{f(v)}catch(e){console.error(e)}});
-  function begin(){rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=navigator.language||"en-AU";
-    rec.onstart=()=>fire(L.s,{state:"listening"});
-    rec.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fire(L.f,{text:r[0].transcript});else interim+=r[0].transcript}fire(L.p,{text:interim})};
-    rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){want=false;fire(L.s,{state:"idle",reason:"denied"})}};
-    rec.onend=()=>{if(want){try{begin()}catch(e){fire(L.s,{state:"idle",reason:"error"})}}else fire(L.s,{state:"idle",reason:"stopped"})};
-    rec.start()}
+  /* 17-Dec: restarts back off. Before, a speech service that kept ending at once (busy mic, network) was restarted
+     ~200 times a second, which can swamp the browser and the PC's audio. Now: quick restarts only after a healthy run,
+     otherwise wait 0.5s, 1s, 2s ... up to 60s between tries. Recording is not affected. */
+  function begin(){timer=null;startedAt=0;const r=new SR();rec=r;r.continuous=true;r.interimResults=true;r.lang=navigator.language||"en-AU";
+    r.onstart=()=>{startedAt=Date.now();fire(L.s,{state:"listening"})};
+    r.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fire(L.f,{text:x[0].transcript});else interim+=x[0].transcript}fire(L.p,{text:interim})};
+    r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){want=false;fire(L.s,{state:"idle",reason:"denied"})}};
+    r.onend=()=>{if(rec===r)rec=null;
+      if(!want){fire(L.s,{state:"idle",reason:"stopped"});return}
+      if(!startedAt||Date.now()-startedAt<5000)fast++;else fast=0;
+      const wait=fast?Math.min(60000,250*Math.pow(2,fast)):250;
+      if(fast>2)fire(L.s,{state:"idle",reason:"retrying"});
+      clearTimeout(timer);timer=setTimeout(()=>{if(want&&!rec){try{begin()}catch(e){fire(L.s,{state:"idle",reason:"error"})}}},wait)};
+    r.start()}
   return{
-    async start(){want=true;if(rec){rec.onend=null;try{rec.abort()}catch(e){}}begin()},
-    async stop(){want=false;try{rec&&rec.stop()}catch(e){}},
+    async start(){want=true;fast=0;clearTimeout(timer);if(rec){const o=rec;rec=null;o.onend=null;try{o.abort()}catch(e){}}begin()},
+    async stop(){want=false;clearTimeout(timer);timer=null;const o=rec;try{o&&o.stop()}catch(e){}},
     onPartial(f){L.p.add(f);return()=>L.p.delete(f)},onFinal(f){L.f.add(f);return()=>L.f.delete(f)},onState(f){L.s.add(f);return()=>L.s.delete(f)}
   };
 }

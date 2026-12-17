@@ -1579,10 +1579,40 @@ const openA=mk("a",null,"Open link");openA.id="n-open";openA.target="_blank";ope
 /* ---------- meeting mode (15-Dec): blue typing, audio recording, live transcript ---------- */
 const MEET_BLUE="#0f6cbd",PLAIN_C="#010101";
 let meet=null,dictNs=null,dlNs=null,lastRec=null;
+/* 17-Dec: crash-safe meeting backup. Audio chunks (every 5s) and transcript lines go to this browser's IndexedDB while
+   Meeting mode is on; a normal finish deletes them. If the page crashes, the next open saves them to Downloads. */
+const MB={
+  open(){if(this.p)return this.p;this.p=new Promise(res=>{try{const r=indexedDB.open("platypus-meet",1);
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("meta"))d.createObjectStore("meta",{keyPath:"id"});
+      if(!d.objectStoreNames.contains("chunks"))d.createObjectStore("chunks",{autoIncrement:true}).createIndex("mid","mid")};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return this.p},
+  async tx(stores,mode,fn){const d=await this.open();if(!d)return null;return new Promise(res=>{try{const t=d.transaction(stores,mode);let out;const r=fn(t);if(r&&"onsuccess" in r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>res(null)}catch(e){res(null)}})},
+  meta(m){if(!m||!m.id)return;return this.tx(["meta"],"readwrite",t=>t.objectStore("meta").put({id:m.id,title:m.title,start:m.start,mime:m.mime||"audio/webm",lines:m.lines.slice(),last:Date.now()}))},
+  chunk(m,blob){if(!m||!m.id)return;return this.tx(["chunks","meta"],"readwrite",t=>{t.objectStore("chunks").add({mid:m.id,data:blob});const ms=t.objectStore("meta");const g=ms.get(m.id);g.onsuccess=()=>{if(g.result){g.result.last=Date.now();ms.put(g.result)}}})},
+  drop(id){return this.tx(["chunks","meta"],"readwrite",t=>{t.objectStore("meta").delete(id);const ix=t.objectStore("chunks").index("mid");const c=ix.openKeyCursor(IDBKeyRange.only(id));c.onsuccess=()=>{const cur=c.result;if(cur){t.objectStore("chunks").delete(cur.primaryKey);cur.continue()}}})},
+  async all(){const metas=await this.tx(["meta"],"readonly",t=>t.objectStore("meta").getAll())||[];
+    for(const m of metas)m.chunks=(await this.tx(["chunks"],"readonly",t=>t.objectStore("chunks").index("mid").getAll(IDBKeyRange.only(m.id)))||[]).map(x=>x.data);
+    return metas}
+};
+async function recoverMeetings(){
+  const list=await MB.all();let n=0;
+  for(const r of list){
+    if(meet&&meet.id===r.id)continue;
+    if(Date.now()-(r.last||0)<90000)continue; /* still live in another window */
+    const base=((r.title||"Meeting").replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(r.start).toISOString().slice(0,10);
+    if(r.chunks.length){await dlFile(base+" notes (recovered).webm",new Blob(r.chunks,{type:r.mime||"audio/webm"}));n++}
+    if(r.lines&&r.lines.length){const tm=d=>new Date(d).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"});
+      const txt=(r.title||"Meeting")+" (recovered)\r\n"+new Date(r.start).toLocaleDateString("en-AU")+"  from "+tm(r.start)+"\r\n\r\n"+r.lines.map(l=>"["+tm(l.t)+"] "+l.text).join("\r\n")+"\r\n";
+      await dlFile(base+" transcript (recovered).txt",new Blob([txt],{type:"text/plain"}));n++}
+    await MB.drop(r.id);
+  }
+  if(n)nStatus("A meeting recording that didn't finish properly has been saved to your Downloads.");
+}
+setTimeout(()=>{recoverMeetings().catch(()=>{})},2500);
 if(window.claude&&claude.use){
   claude.use("dictation").then(d=>{dictNs=d;if(!d)return;
     d.onPartial(({text})=>{if(meet)$n("n-mlive").textContent=text||""});
-    d.onFinal(({text})=>{if(meet&&text&&text.trim()){meet.lines.push({t:Date.now(),text:text.trim()});$n("n-mlive").textContent=""}});
+    d.onFinal(({text})=>{if(meet&&text&&text.trim()){meet.lines.push({t:Date.now(),text:text.trim()});MB.meta(meet);$n("n-mlive").textContent=""}});
     d.onState(({state,reason})=>{if(!meet)return;meet.dictOn=state==="listening";mStat();
       if(state==="idle"&&reason==="hidden"&&meet)meet.note="Transcript paused while the window was hidden. Click the page to carry on.";});
   }).catch(()=>{});
@@ -1600,15 +1630,16 @@ function mStat(){if(!meet)return;const a=meet.audio==="on"?"Recording audio":mee
   $n("n-mstat").textContent=a+(meet.note?"  ·  "+meet.note:"")}
 function startMeeting(){
   if(!loadedId||!body.isContentEditable)return;
-  meet={start:Date.now(),page:loadedId,title:titleIn.value.trim()||"Meeting",lines:[],chunks:[],audio:"",dictOn:false};
-  lastRec=null;const old=$n("n-msave");if(old)old.remove();
+  meet={id:"m"+Date.now(),start:Date.now(),page:loadedId,title:titleIn.value.trim()||"Meeting",lines:[],chunks:[],audio:"",dictOn:false};
+  MB.meta(meet);lastRec=null;const old=$n("n-msave");if(old)old.remove();
   /* dictation must start straight from the click */
   if(dictNs){try{dictNs.start().catch(e=>{if(meet){meet.dictErr=true;meet.note=e&&e.code==="not_granted"?"Microphone not allowed for the transcript":"";mStat()}})}catch(e){meet.dictErr=true}}
   if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder){
     navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
       if(!meet){st.getTracks().forEach(t=>t.stop());return}
-      const m=meet;m.stream=st;const r=new MediaRecorder(st);m.rec=r;
-      r.ondataavailable=e=>{if(e.data&&e.data.size)m.chunks.push(e.data)};r.start(5000);m.audio="on";mStat();
+      const m=meet;m.stream=st;let r;try{r=new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(e){r=new MediaRecorder(st)}m.rec=r;
+      m.mime=r.mimeType||"audio/webm";MB.meta(m);
+      r.ondataavailable=e=>{if(e.data&&e.data.size){m.chunks.push(e.data);MB.chunk(m,e.data)}};r.start(5000);m.audio="on";mStat();
     }).catch(()=>{if(meet){meet.audio="no";mStat()}});
   }else meet.audio="no";
   mBtn.innerHTML=swIc(true)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","true");mBtn.classList.add("live");
@@ -1659,6 +1690,8 @@ async function endMeeting(){
   if(m.lines.length){const tm=d=>new Date(d).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"});
     const txt=m.title+"\r\n"+new Date(m.start).toLocaleDateString("en-AU")+"  "+tm(m.start)+" to "+tm(end)+"\r\n\r\n"+m.lines.map(l=>"["+tm(l.t)+"] "+l.text).join("\r\n")+"\r\n";
     await dlFile(base+" transcript.txt",new Blob([txt],{type:"text/plain"}))}
+  /* give the browser a moment to take the files, then clear the crash backup */
+  setTimeout(()=>{MB.drop(m.id)},3000);
 }
 async function dlFile(name,blob){
   if(dlNs){try{await dlNs.save({filename:name,data:blob});return}catch(e){}}
