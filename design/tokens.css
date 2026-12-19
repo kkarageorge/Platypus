@@ -1,0 +1,26 @@
+/* KK software tools: design tokens. Copy into new tools, or link:
+   https://kkarageorge.github.io/Platypus/design/tokens.css  (skill kk-software-ui) */
+:root{
+  --font:Arial,"Helvetica Neue",Helvetica,sans-serif; --page:1360px;
+  --bg:#FAFAFA;--card:#FFFFFF;--cell:#F0F0F0;--col:#E6E6E6;--fg:#242424;--muted:#424242;--line:#D1D1D1;
+  --accent:#0F548C;--accent-fg:#FFFFFF;--mine:#8A3FB8;--ai:#0B6F78;--ok:#1A7F37;--warn:#B42318;
+  --mine-bg:#F1E8FB;--ai-bg:#E3F2F3;--ok-bg:#E3F4E8;--warn-bg:#FDE8E6;
+  --shadow:0 1px 2px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);
+  --r-btn:6px;--r-card:8px;--r-dlg:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1B1B1B;--card:#2F2F2F;--cell:#262626;--col:#303030;--fg:#F2F2F2;--muted:#D0D0D0;--line:#555555;
+  --accent:#7FB6E6;--accent-fg:#111111;--mine:#C39AF0;--ai:#4FC1C9;--ok:#6FD38A;--warn:#FF8A7A;
+  --mine-bg:#2E2140;--ai-bg:#14302F;--ok-bg:#163322;--warn-bg:#3A1C1A}}
+:root[data-theme="dark"]{
+  --bg:#1B1B1B;--card:#2F2F2F;--cell:#262626;--col:#303030;--fg:#F2F2F2;--muted:#D0D0D0;--line:#555555;
+  --accent:#7FB6E6;--accent-fg:#111111;--mine:#C39AF0;--ai:#4FC1C9;--ok:#6FD38A;--warn:#FF8A7A;
+  --mine-bg:#2E2140;--ai-bg:#14302F;--ok-bg:#163322;--warn-bg:#3A1C1A}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--font)}
+.btn{font:inherit;font-size:15px;border-radius:var(--r-btn);padding:8px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.btn.quiet{border-color:transparent;background:none;color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border-radius:var(--r-card);box-shadow:var(--shadow);padding:12px 14px;border-left:5px solid var(--line)}
+.card.by-kk{border-left-color:var(--mine)}.card.by-claude{border-left-color:var(--ai)}

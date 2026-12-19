@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design reference · KK software tools</title>
+<link rel="icon" href="../icons/icon-192.png"><link rel="stylesheet" href="tokens.css">
+<meta name="theme-color" content="#dde2e8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1f2a3a" media="(prefers-color-scheme: dark)">
+<style>
+main{max-width:var(--page);margin:0 auto;padding:24px 20px 60px}
+header.top{display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+header.top img{width:44px;height:44px;border-radius:9px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:36px 0 10px}h3{font-size:16px;margin:18px 0 8px}
+p,li{max-width:860px}.muted{color:var(--muted)}
+code{font-family:Consolas,Menlo,monospace;font-size:14px;background:var(--cell);padding:1px 5px;border-radius:4px}
+a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.sw{background:var(--card);border-radius:8px;box-shadow:var(--shadow);overflow:hidden;font-size:14px}
+.sw .chip{height:52px;display:flex}.sw .chip span{flex:1}.sw .t{padding:8px 10px}.sw b{display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:flex;gap:4px}.tabs button{font:inherit;border:0;background:none;color:var(--fg);padding:8px 12px;cursor:pointer}
+.tabs button[aria-pressed="true"]{font-weight:bold;box-shadow:inset 0 -3px 0 var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{font:inherit;font-size:14px;border:0;background:var(--card);color:var(--fg);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--cell);font-weight:bold}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+.icons{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-weight:bold;font-size:14px}
+.pill.kk{background:var(--mine-bg);color:var(--mine)}.pill.ai{background:var(--ai-bg);color:var(--ai)}.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.dlg{width:min(440px,100%);height:300px;display:flex;flex-direction:column;background:var(--card);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);overflow:hidden}
+.dlg .h{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:bold}.dlg .m{flex:1;overflow:auto;padding:12px 18px}.dlg .f{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between}
+.logos{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.logos figure{margin:0;text-align:center;font-size:13px}.logos img{display:block;border-radius:20%}
+.tile{width:96px;height:96px;border-radius:20%;display:flex;align-items:center;justify-content:center;color:#F4F1E4;font-size:12px;text-align:center}
+table{border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.toggle{display:inline-flex;align-items:center;gap:8px;font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:6px 12px;cursor:pointer}
+</style></head><body><main>
+<header class="top"><img src="../icons/icon-192.png" alt=""><div><h1>Design reference</h1><div class="muted">Look, feel and logos for KK's software tools. Built from Platypus. Used with the <b>kk-software-ui</b> skill.</div></div></header>
+
+<p>Read this page, then copy from Platypus itself: <a href="https://github.com/kkarageorge/Platypus/blob/main/index.html">index.html</a> (page, styles, components), <a href="https://github.com/kkarageorge/Platypus/blob/main/platypus.js">platypus.js</a> (sign-in, live data, downloads), <a href="https://github.com/kkarageorge/Platypus/blob/main/sw.js">sw.js</a> and <a href="https://github.com/kkarageorge/Platypus/blob/main/manifest.webmanifest">manifest.webmanifest</a> (install as an app). Tokens as CSS: <a href="tokens.css">tokens.css</a>. Live app: <a href="../">Platypus</a>.</p>
+
+<h2>Logo and app icon</h2>
+<p>A rounded square (corner 20%), one deep muted colour, one flat cream silhouette (<code>#F4F1E4</code>), no text. Every size must be the same picture.</p>
+<div class="logos">
+  <figure><img src="../icons/icon.svg" width="128" height="128" alt="Platypus icon"><figcaption>Platypus<br><code>#3D4D1E</code></figcaption></figure>
+  <figure><img src="../icons/icon-192.png" width="64" height="64" alt=""><figcaption>192 px</figcaption></figure>
+  <figure><img src="../icons/maskable-512.png" width="64" height="64" alt="" style="border-radius:50%"><figcaption>maskable<br>(Android)</figcaption></figure>
+</div>
+<p>Downloads: <a href="../icons/icon.svg" download>icon.svg</a> · <a href="../icons/icon-512.png" download>icon-512.png</a> · <a href="../icons/icon-192.png" download>icon-192.png</a> · <a href="../icons/maskable-512.png" download>maskable-512.png</a></p>
+<h3>Tile colours for new tools</h3>
+<p class="muted">Pick one per tool so they're easy to tell apart on a taskbar.</p>
+<div class="row">
+  <div class="tile" style="background:#3D4D1E">Olive<br>#3D4D1E<br>(Platypus)</div>
+  <div class="tile" style="background:#0B4F52">Deep teal<br>#0B4F52</div>
+  <div class="tile" style="background:#4A2370">Plum<br>#4A2370</div>
+  <div class="tile" style="background:#1F3A5F">Slate blue<br>#1F3A5F</div>
+  <div class="tile" style="background:#7A3410">Rust<br>#7A3410</div>
+  <div class="tile" style="background:#2B2B2B">Charcoal<br>#2B2B2B</div>
+</div>
+
+<h2>Colours</h2>
+<p class="muted">The swatches follow this device's light or dark setting. Both values are listed.</p>
+<div class="grid" id="sw"></div>
+
+<h2>Type and layout</h2>
+<table>
+<tr><th>Font</th><td>Arial, "Helvetica Neue", Helvetica, sans-serif</td></tr>
+<tr><th>Body</th><td>15-16px, line-height 1.5, sentence case, plain English</td></tr>
+<tr><th>Headings</th><td>Page 20px bold · dialog 18px bold · section 16px bold</td></tr>
+<tr><th>Page width</th><td>max 1360px, centred · spacing on a 4/8px grid</td></tr>
+<tr><th>Corners</th><td>buttons and inputs 6px · cards 8px · dialogs 10px · icon tile 20%</td></tr>
+<tr><th>Phone</th><td>test at 384px (Fold 8 cover) and 720px; no sideways scroll; taps 40px or more</td></tr>
+</table>
+
+<h2>Components</h2>
+<h3>Buttons</h3>
+<div class="row"><button class="btn primary">Save</button><button class="btn">Cancel</button><button class="btn danger">Delete</button><button class="btn quiet">Project settings</button></div>
+<h3>View tabs and filters</h3>
+<div class="row"><div class="tabs"><button aria-pressed="true">Board</button><button aria-pressed="false">Backlog</button></div>
+<div class="seg"><button aria-pressed="true">All</button><button aria-pressed="false">Mine</button><button aria-pressed="false">Claude's</button></div></div>
+<h3>Toolbar icons</h3>
+<p class="muted">24×24 outline, stroke 2, round ends, currentColor, each with a tooltip.</p>
+<div class="icons" id="icons"></div>
+<h3>On/off switch</h3>
+<p class="muted">Use this instead of a tick box for modes such as Meeting mode.</p>
+<button class="toggle" id="tg" aria-pressed="false"></button>
+<h3>Cards and owner tags</h3>
+<div class="cards">
+  <div class="card by-kk"><div>Explain the $7,000 gap to Angelo's values</div><div class="muted" style="font-size:13px">P9 · yours (purple)</div></div>
+  <div class="card by-claude"><div>Repoint the stand-up scheduled tasks</div><div class="muted" style="font-size:13px">G12 · Claude's, not checked yet (teal)</div></div>
+</div>
+<div class="row" style="margin-top:10px"><span class="pill kk">Your card</span><span class="pill ai">Claude's card</span><span class="pill ok">Done</span><span class="pill warn">Could not save</span></div>
+<h3>Dialog</h3>
+<p class="muted">The title and buttons stay put. Only the middle scrolls.</p>
+<div class="dlg"><div class="h">Edit G12</div><div class="m" id="dm"></div><div class="f"><button class="btn danger">Delete</button><span class="row"><button class="btn">Cancel</button><button class="btn primary">Save</button></span></div></div>
+
+<h2>Behaviour</h2>
+<ul>
+<li>Live data and autosave, writes pinned to a version so KK's edits are never overwritten.</li>
+<li>Deep links: <code>#view?filters</code> in the address so any thread can link KK to the exact thing.</li>
+<li>Drag to reorder, + on every column, an "Unassigned" lane, right-click menus.</li>
+<li>No priorities or due dates unless KK asks. Ask before deleting, inline ("Yes, delete"), never a browser pop-up.</li>
+<li>Recording features must not look like recording: no red dots or bars. Results save to Downloads.</li>
+<li>Browser title bar grey (<code>#DDE2E8</code> / <code>#1F2A3A</code>), never blue.</li>
+</ul>
+</main>
+<script>
+const C=[["--bg","Page","#FAFAFA","#1B1B1B"],["--card","Cards, dialogs","#FFFFFF","#2F2F2F"],["--cell","Columns, selected","#F0F0F0","#262626"],["--col","Column headers","#E6E6E6","#303030"],["--fg","Text","#242424","#F2F2F2"],["--muted","Secondary text","#424242","#D0D0D0"],["--line","Borders","#D1D1D1","#555555"],["--accent","Primary, links, focus","#0F548C","#7FB6E6"],["--mine","KK's items","#8A3FB8","#C39AF0"],["--ai","Claude's items","#0B6F78","#4FC1C9"],["--ok","Done","#1A7F37","#6FD38A"],["--warn","Errors, delete","#B42318","#FF8A7A"]];
+const g=document.getElementById("sw");
+for(const [v,use,l,d] of C){const e=document.createElement("div");e.className="sw";e.innerHTML='<div class="chip"><span style="background:'+l+'"></span><span style="background:'+d+'"></span></div><div class="t"><b>'+use+'</b><code>'+v+'</code><br>light '+l+' · dark '+d+'</div>';g.append(e)}
+const I=[["Heading","M4 12h8M4 18V6M12 18V6M17 12l3-2v8"],["Bold","M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"],["Italic","M19 4h-9M14 20H5M15 4 9 20"],["Underline","M6 4v6a6 6 0 0 0 12 0V4M4 20h16"],["Bullets","M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"],["Numbers","M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"],["Tick boxes","m3 17 2 2 4-4m-6-8 2 2 4-4M13 6h8M13 12h8M13 18h8"],["Table","M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 3v18M3 9h18M3 15h18"],["Link","M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"],["Clear format","M4 7V4h16v3M5 20h6M13 4 8 20m7-5 5 5m0-5-5 5"],["Filters","M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"]];
+const ic=document.getElementById("icons");
+for(const [t,d] of I){const s=document.createElement("span");s.className="ico";s.title=t;s.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';ic.append(s)}
+const tg=document.getElementById("tg");
+const sw=on=>'<svg viewBox="0 0 36 20" width="32" height="18" aria-hidden="true"><rect x="1" y="1" width="34" height="18" rx="9" fill="'+(on?"var(--accent)":"none")+'" stroke="'+(on?"var(--accent)":"currentColor")+'" stroke-width="2"/><circle cx="'+(on?26:10)+'" cy="10" r="6" fill="'+(on?"var(--accent-fg)":"currentColor")+'"/></svg>';
+const draw=()=>{const on=tg.getAttribute("aria-pressed")==="true";tg.innerHTML=sw(on)+"<span>Meeting mode</span>"};
+tg.onclick=()=>{tg.setAttribute("aria-pressed",tg.getAttribute("aria-pressed")==="true"?"false":"true");draw()};draw();
+document.getElementById("dm").innerHTML="<p><b>Summary:</b> one line on what needs doing.</p>"+"<p>Detail and checklist scroll here.</p>".repeat(8);
+</script></body></html>
