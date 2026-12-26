@@ -993,8 +993,8 @@ function staleDays(t){if(statusOf(t)==="done"||isParked(t)||t.cleared)return 0;c
 function waitLabel(n){return n.waitingOn==="kk"?"Needs you":n.waitingOn==="claude"?"Claude":n.waitingOn==="other"?("Waiting on "+(n.who||"someone")):""}
 function nowLine(t){const n=nowOf(t);if(!n||(!n.next&&!n.waitingOn)||statusOf(t)==="done")return null;
   const d=el("div","c-now");if(n.waitingOn)d.append(el("span","wait w-"+n.waitingOn,waitLabel(n)));if(n.next)d.append(el("span","nx",n.next));return d}
-function needsList(){return tasks.filter(t=>!t.cleared&&statusOf(t)!=="done"&&waitsOnKK(t))}
-function unsortedList(){return tasks.filter(t=>!t.cleared&&statusOf(t)==="review"&&!nowOf(t))}
+function needsList(){return tasks.filter(t=>!t.cleared&&!isParked(t)&&statusOf(t)!=="done"&&waitsOnKK(t))}
+function unsortedList(){return tasks.filter(t=>!t.cleared&&!isParked(t)&&statusOf(t)==="review"&&!nowOf(t))}
 function openAnywhere(t){if(projOf(t)!==cur().id){curProject=projOf(t);}openEditor(t)}
 function needRow(t){const r=el("div","nd-row by-"+sourceOf(t));r.tabIndex=0;r.dataset.id=t.id;
   const p=projById(projOf(t));r.append(el("span","key",keyOf(t)||"–"));
