@@ -542,6 +542,7 @@ mark{background:#FFEB9C;color:#242424;border-radius:2px}
 .nd-un{border:1px dashed var(--line);background:transparent}
 body.view-needs #sprintbar{display:none}
 @media (max-width:600px){.nd-row{flex-wrap:wrap}.nd-proj{flex:1 1 100%;padding-left:48px;white-space:normal;box-sizing:border-box;min-width:0}.seg button{padding:6px 10px}}
+.card .c-meta .c-key{margin-left:auto}
 </style>
 
 </head><body>
@@ -815,7 +816,8 @@ const projOf=t=>t.project||DEFAULT_PROJECT;
 function cur(){return projects.find(p=>p.id===curProject)||projects.find(p=>p.id===DEFAULT_PROJECT)||projects[0]||{id:DEFAULT_PROJECT,name:"Petrelis Group",key:"P",epics:[]}}
 const projById=id=>projects.find(p=>p.id===id)||(id===DEFAULT_PROJECT?{id,key:"P"}:{id,key:"T"});
 /* card ID = project letter + number, no hyphen (KK 15-Dec: e.g. P26) */
-const keyOf=t=>Number(t.key)>0?(projById(projOf(t)).key||"T")+Number(t.key):"";
+const keyNum=t=>Number(String(t.key==null?"":t.key).replace(/^[A-Za-z]+/,""));
+const keyOf=t=>keyNum(t)>0?(projById(projOf(t)).key||"T")+keyNum(t):"";
 const epicsOf=p=>(Array.isArray(p.epics)?p.epics:[]).filter(e=>e&&e.l&&e.name);
 function groupDef(g){
   if(g==="owner")return{field:"source",fallback:"claude",lanes:[{l:"kk",name:"Added by me"},{l:"claude",name:"Added by Claude"}]};
@@ -1029,9 +1031,10 @@ function renderCell(board,c,ln){
   for(const t of shown){
     const card=el("article","card by-"+sourceOf(t));card.title=sourceOf(t)==="kk"?"Added by you":"Added by Claude";card.tabIndex=0;card.draggable=true;card.dataset.id=t.id;
     const tt=el("div","t");if(statusOf(t)==="done")tt.append(el("span","tick","✓"));tt.append(document.createTextNode(t.title||"(untitled)"));card.append(tt);
-    const meta=el("div","c-meta");meta.append(el("span","dot "+sourceOf(t)));const k=keyOf(t);if(k)meta.append(el("span","key",k));
+    const meta=el("div","c-meta");meta.append(el("span","dot "+sourceOf(t)));
     const tg=tagsFor(t,false);if(tg)meta.append(tg);
     const st=staleDays(t);if(st)meta.append(el("span","tag stale",st+" days quiet"));
+    const k=keyOf(t);if(k)meta.append(el("span","key c-key",k));
     const nl=nowLine(t);if(nl)card.append(nl);
     card.append(meta);
     card.onclick=()=>openEditor(t);
@@ -1192,7 +1195,7 @@ async function create(body){
   const now=new Date().toISOString();
   const id=db.collection("tasks").doc().id;
   const project=body.project||cur().id;
-  const key=tasks.filter(t=>projOf(t)===project).reduce((m,t)=>Math.max(m,Number(t.key)||0),0)+1;
+  const key=tasks.filter(t=>projOf(t)===project).reduce((m,t)=>Math.max(m,keyNum(t)||0),0)+1;
   const extra=body.status==="done"?{doneAt:now}:{};
   try{await db.doc("tasks/"+id).set({...body,...extra,project,key,order:Date.now(),createdAt:now,updatedAt:now});setStatus("");return id}
   catch(e){setStatus("Could not add the task. Try again.");return null}
