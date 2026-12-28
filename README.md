@@ -15,3 +15,9 @@ KK's task board and notes, as an installable web app.
 - Older cards without these fields still display as before.
 
 Deep links: `#board?card=G12`, `#board?p=P&b=<bucket>`, `#backlog?p=L&st=all`, `#notes?page=<id>`, `#needs`.
+
+## Kookaburra (daily briefing) at /kookaburra/
+- Site: https://kkarageorge.github.io/Platypus/kookaburra/ — installs as its own app with the gold kookaburra icon.
+- Same sign-in and table as Platypus. Collections: `kb-briefing` (doc `today` = the briefing JSON the 5:45 routine builds), `kb-priorities` (`today`), `kb-stats` (`adrev`, `tcg`, `numbat`), `kb-done` (ticks), `kb-inbox` (Tell Claude notes, status new → seen → done with `reply`).
+- `kookaburra/index.html` is built from the Kookaburra source in the governance project files (head.html + tail.html); the same code runs in the Claude artifact, where it reads the embedded DATA block and the artifact's own db instead.
+- Bump `CACHE` in `kookaburra/sw.js` on each change to the app.
