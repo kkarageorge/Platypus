@@ -40,7 +40,8 @@ function gate(errText){
   const em=el("input",{type:"email",placeholder:"Work email",autocomplete:"email"});
   const ln=el("button",{type:"button",class:"ln"},"Email me a link");
   const msg=el("div",{class:"msg"+(errText?" err":"")},errText||"");
-  b.append(ic,el("h1",null,"Platypus"),el("p",null,"Your task board and notes. Sign in to carry on."),ms,or,em,ln,msg);
+  const app=window.PLATYPUS_APP||{};/* 29-Dec: Kookaburra (/kookaburra/) shares this sign-in and names itself here */
+  b.append(ic,el("h1",null,app.name||"Platypus"),el("p",null,app.blurb||"Your task board and notes. Sign in to carry on."),ms,or,em,ln,msg);
   g.append(b);document.body.appendChild(g);
   ms.hidden=true;or.textContent="Get a sign-in link by email";
   fetch(SB_URL+"/auth/v1/settings",{headers:{apikey:SB_KEY}}).then(r=>r.json()).then(j=>{if(j&&j.external&&j.external.azure){ms.hidden=false;or.textContent="Or get a sign-in link by email"}}).catch(()=>{});
