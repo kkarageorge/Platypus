@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
     frame.requestApplyInsets();
     if (b != null) web.restoreState(b); else web.loadUrl(HOME);
     Updater.check(this);
+    selfTest();
   }
 
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
@@ -166,5 +167,20 @@ public class MainActivity extends Activity {
         return true;
       } catch (Exception e) { return false; }
     }
+  }
+
+  /** Test copies only (never the signed release): the emulator check in GitHub starts the app with
+   *  --es selfTest <file in the app's files folder> and reads the result from the log. */
+  private void selfTest() {
+    if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
+    String f = getIntent() == null ? null : getIntent().getStringExtra("selfTest");
+    if (f == null || android.os.Build.VERSION.SDK_INT < 33) return;
+    java.io.File file = new java.io.File(getFilesDir(), f);
+    android.util.Log.i("PlatypusTest", "start " + file + " exists=" + file.exists() + " bytes=" + file.length()
+        + " onDevice=" + android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
+        + " any=" + android.speech.SpeechRecognizer.isRecognitionAvailable(this));
+    new Transcriber(this, android.net.Uri.fromFile(file), (lines, why) ->
+        android.util.Log.i("PlatypusTest", "RESULT lines=" + (lines == null ? -1 : lines.length()) + " problem=" + why
+            + " text=" + (lines == null ? "" : lines.toString()))).start();
   }
 }

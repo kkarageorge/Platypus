@@ -72,6 +72,17 @@ class Transcriber {
           if (!retried && (e == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || e == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) && lines.length() == 0) {
             retried = true; lang = "en-US"; stopFeeder(); destroy(); main.post(Transcriber.this::begin); return;
           }
+          if ((e == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || e == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) && lines.length() == 0) {
+            // the phone has no offline English speech pack yet: ask it to fetch one for next time
+            try {
+              Intent dl = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+              dl.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+              dl.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
+              sr.triggerModelDownload(dl);
+            } catch (Exception ignored) { }
+            finish("The phone is downloading its offline English speech pack, so there is no transcript this time. The next recording will get one.");
+            return;
+          }
           if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { finish(null); return; }
           finish(lines.length() > 0 ? null : "The phone's speech recogniser stopped (error " + e + ").");
         }
