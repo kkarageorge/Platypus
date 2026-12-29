@@ -553,9 +553,11 @@ body.view-needs #sprintbar{display:none}
 
 /* ---- phone menu (29-Dec, KK is left-handed): on phones the top tabs move into a drawer that slides in from the
    left, opened by a round button at the bottom left where the left thumb rests ---- */
-#pm-btn,#pm-veil,#pm-drawer{display:none}
+#pm-btn,#pm-veil,#pm-drawer,#pm-where{display:none}
 @media (max-width:600px){
-  #orgbar,#ob-tabs,#views{display:none!important}
+  #ob-tabs,#views{display:none!important}
+  #orgbar .ob-brand{font-size:19px!important;gap:8px!important;font-weight:bold}
+  #pm-where{display:block!important;margin-left:auto;font-size:15px;color:var(--muted,#616161);white-space:nowrap}
   body{padding-bottom:84px!important}
   #pm-btn{display:flex;position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:55;width:58px;height:58px;border-radius:50%;
     align-items:center;justify-content:center;background:var(--accent);color:var(--accent-fg);border:0;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
@@ -605,7 +607,7 @@ body.ink-open{overflow:hidden}
 </style>
 
 </head><body>
-<nav id="orgbar" aria-label="Modules"><p class="ob-brand"><img id="ob-logo" alt="">Platypus</p><div id="ob-tabs" role="group" aria-label="Module"><button type="button" data-m="tasks" aria-pressed="true">Task Board</button><button type="button" data-m="notes" aria-pressed="false">Notebook</button></div></nav>
+<nav id="orgbar" aria-label="Modules"><p class="ob-brand"><img id="ob-logo" alt="">Platypus</p><div id="ob-tabs" role="group" aria-label="Module"><button type="button" data-m="tasks" aria-pressed="true">Task Board</button><button type="button" data-m="notes" aria-pressed="false">Notebook</button></div><span id="pm-where" aria-live="polite"></span></nav>
 <div id="mod-tasks">
 <header>
   <div class="brand">
@@ -2535,6 +2537,10 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
     const c=document.createElement("button");c.type="button";c.className="btn pm-close";c.textContent="Close";c.onclick=close;dr.append(c)}
   function open(){build();dr.classList.add("open");veil.classList.add("open");dr.setAttribute("aria-hidden","false");btn.setAttribute("aria-expanded","true");const f=dr.querySelector('.pm-it[aria-current="true"]')||dr.querySelector(".pm-it");if(f)f.focus()}
   function close(){dr.classList.remove("open");veil.classList.remove("open");dr.setAttribute("aria-hidden","true");btn.setAttribute("aria-expanded","false")}
+  /* the header says where you are, since the tabs are in the menu on phones */
+  function where(){const w=document.getElementById("pm-where");if(!w)return;const h=(location.hash||"#board").slice(1).split("?")[0];
+    w.textContent=!document.getElementById("mod-notes").hidden?"Notebook":({backlog:"Backlog",needs:"Needs you"})[h]||"Board"}
+  addEventListener("hashchange",()=>setTimeout(where,0));document.addEventListener("click",()=>setTimeout(where,50));setTimeout(where,500);
   btn.onclick=()=>dr.classList.contains("open")?close():open();veil.onclick=close;
   addEventListener("keydown",e=>{if(e.key==="Escape"&&dr.classList.contains("open"))close()});
   /* swipe in from the left edge opens it; swipe left on it closes it */
