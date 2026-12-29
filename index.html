@@ -1744,7 +1744,29 @@ const MB={
    with the screen locked or another app open. Same site and same data as the computer. */
 const AND=window.PlatypusAndroid||null;
 const useRecApp=()=>!!AND;
-function recApp(action,title){try{if(action==="start")AND.startRecording(title||"Meeting");else AND.stopRecording()}catch(e){}}
+function recApp(action,title,page){try{if(action==="start"){if(AND.startMeeting)AND.startMeeting(JSON.stringify({title:title||"Meeting",page:page||""}));else AND.startRecording(title||"Meeting")}else AND.stopRecording()}catch(e){}}
+/* 29-Dec: after a phone meeting the app writes a transcript on the phone itself, then hands it here.
+   It goes at the end of the meeting's notes page, under "Meeting transcript". */
+const escT=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+function trHtml(t){const st=t.start||Date.now();
+  const lines=(t.lines||[]).filter(l=>l&&String(l.text||"").trim());
+  let h="<h2>Meeting transcript</h2><p><i>"+escT(new Date(st).toLocaleString("en-AU",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}))+(t.end?" to "+escT(tmS(t.end)):"")+", written on the phone</i></p>";
+  if(!lines.length)h+="<p><i>"+escT(t.problem||"No speech was picked up in the recording.")+"</i></p>";
+  for(const l of lines)h+="<p><b>["+escT(tmS(st+(l.t||0)))+"]</b> "+escT(l.text)+"</p>";
+  return h}
+async function addTranscript(t){if(!ndb||!t||!t.page)return false;
+  const add=trHtml(t),addTxt=(t.lines||[]).map(l=>l.text).join("\n");
+  if(loadedId===t.page&&body.isContentEditable){body.insertAdjacentHTML("beforeend",add);dirty=true;await saveNow();return !dirty}
+  const d=await ndb.doc("pages/"+t.page).get();if(!d.exists)return false;const p=d.data()||{};
+  await ndb.doc("pages/"+t.page).update({html:(p.html||"")+add,text:((p.text||"")+"\n\nMeeting transcript\n"+addTxt).trim(),updatedAt:now(),updatedBy:"kk"});return true}
+let pulling=false;
+async function pullTranscripts(){if(!AND||!AND.takeTranscripts||pulling)return;if(!ndb||!loaded){setTimeout(pullTranscripts,3000);return}
+  pulling=true;try{let list=[];try{list=JSON.parse(AND.takeTranscripts()||"[]")}catch(e){}
+    for(const t of list){try{const ok=await addTranscript(t);if(ok){AND.doneTranscript(t.id);nStatus("Meeting transcript added to "+((pages.find(x=>x.id===t.page)||{}).title||"its page")+".")}
+      else if(!pages.find(x=>x.id===t.page)){AND.doneTranscript(t.id);nStatus("A meeting transcript's page was deleted, so it stays in Downloads only.")}}catch(e){}}
+  }finally{pulling=false}}
+window.onPlatypusTranscript=()=>{if(!started)start();pullTranscripts()};
+if(AND&&AND.takeTranscripts){document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.onPlatypusTranscript()});setTimeout(window.onPlatypusTranscript,1500)}
 window.onPlatypusRecordingStopped=msg=>{if(msg)nStatus(msg);if(meet&&meet.native){meet.native=false;meet.audio="stopped";if(msg)nStatus(msg+" Switch Meeting mode off and on to record again.")}};
 /* keep the screen awake while Meeting mode is on (web recording stops on many phones once the screen locks) */
 async function holdScreen(){if(!meet||meet.native||!("wakeLock" in navigator)||document.visibilityState!=="visible")return;
@@ -1818,7 +1840,7 @@ function startMeeting(){
   MB.meta(meet);lastRec=null;const old=$n("n-msave");if(old)old.remove();
   /* dictation must start straight from the click */
   if(dictNs&&!useRecApp()){try{dictNs.start().catch(e=>{if(meet){meet.dictErr=true;meet.note=e&&e.code==="not_granted"?"Microphone not allowed for the transcript":"";mStat()}})}catch(e){meet.dictErr=true}}
-  if(useRecApp()){meet.native=true;meet.audio="phone";recApp("start",meet.title)}
+  if(useRecApp()){meet.native=true;meet.audio="phone";recApp("start",meet.title,meet.page)}
   else if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)startAudio(meet);
   else meet.audio="no";
   holdScreen();
