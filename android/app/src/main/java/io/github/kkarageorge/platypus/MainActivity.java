@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+    if (getActionBar() != null) getActionBar().hide();
     web = new WebView(this);
     web.setBackgroundColor(Color.WHITE);
     WebSettings s = web.getSettings();
@@ -77,11 +79,13 @@ public class MainActivity extends Activity {
       v.setPadding(i.left, i.top, i.right, i.bottom);
       return android.view.WindowInsets.CONSUMED;
     });
-    getWindow().setStatusBarColor(Color.WHITE);
-    getWindow().setNavigationBarColor(Color.WHITE);
-    getWindow().getInsetsController().setSystemBarsAppearance(
-        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+    boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    int bar = night ? Color.rgb(31, 31, 31) : Color.WHITE;
+    web.setBackgroundColor(bar);
+    getWindow().setStatusBarColor(bar);
+    getWindow().setNavigationBarColor(bar);
+    int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+    getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : light, light);
     setContentView(web);
     if (b != null) web.restoreState(b); else web.loadUrl(HOME);
     Updater.check(this);
