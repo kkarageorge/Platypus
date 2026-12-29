@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+    if (getActionBar() != null) getActionBar().hide();
     web = new WebView(this);
     web.setBackgroundColor(Color.WHITE);
     WebSettings s = web.getSettings();
@@ -44,6 +46,9 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setDatabaseEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
+    s.setTextZoom(100); // the phone's large-text setting otherwise enlarges every word and squashes the layout
+    s.setLoadWithOverviewMode(false);
+    s.setUseWideViewPort(true);
     s.setSupportMultipleWindows(false);
     s.setUserAgentString(s.getUserAgentString() + " PlatypusAndroid/1");
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
@@ -68,6 +73,19 @@ public class MainActivity extends Activity {
       if (web == null) return;
       web.evaluateJavascript("window.onPlatypusRecordingStopped&&window.onPlatypusRecordingStopped(" + JSONObject.quote(problem == null ? "" : problem) + ")", null);
     });
+    // keep the page clear of the status bar, camera cut-out and navigation bar (Android 15 draws under them by default)
+    web.setOnApplyWindowInsetsListener((v, in) -> {
+      android.graphics.Insets i = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+      v.setPadding(i.left, i.top, i.right, i.bottom);
+      return android.view.WindowInsets.CONSUMED;
+    });
+    boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    int bar = night ? Color.rgb(31, 31, 31) : Color.WHITE;
+    web.setBackgroundColor(bar);
+    getWindow().setStatusBarColor(bar);
+    getWindow().setNavigationBarColor(bar);
+    int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+    getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : light, light);
     setContentView(web);
     if (b != null) web.restoreState(b); else web.loadUrl(HOME);
     Updater.check(this);
