@@ -25,7 +25,12 @@ class Updater {
   static final String RELEASE = "https://api.github.com/repos/kkarageorge/Platypus/releases/tags/android";
   static final String ACTION = "io.github.kkarageorge.platypus.INSTALL_STATUS";
 
+  static long lastCheck = 0;
+  /** Checks when the app opens, and again when it comes back to the front (at most every 30 minutes). */
   static void check(Activity a) {
+    long now = System.currentTimeMillis();
+    if (now - lastCheck < 30 * 60 * 1000L) return;
+    lastCheck = now;
     new Thread(() -> {
       try {
         JSONObject r = new JSONObject(new String(get(RELEASE), "UTF-8"));
