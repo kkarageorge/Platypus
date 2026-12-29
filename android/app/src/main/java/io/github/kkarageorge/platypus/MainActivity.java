@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
     if (getActionBar() != null) getActionBar().hide();
     web = new WebView(this);
+    web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false); // the native bar sat over text at the right edge
     web.setBackgroundColor(Color.WHITE);
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
