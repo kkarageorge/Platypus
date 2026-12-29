@@ -1734,19 +1734,43 @@ const MB={
     r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return this.p},
   async tx(stores,mode,fn){const d=await this.open();if(!d)return null;return new Promise(res=>{try{const t=d.transaction(stores,mode);let out;const r=fn(t);if(r&&"onsuccess" in r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>res(null)}catch(e){res(null)}})},
   meta(m){if(!m||!m.id)return;return this.tx(["meta"],"readwrite",t=>t.objectStore("meta").put({id:m.id,title:m.title,start:m.start,mime:m.mime||"audio/webm",lines:m.lines.slice(),last:Date.now()}))},
-  chunk(m,blob){if(!m||!m.id)return;return this.tx(["chunks","meta"],"readwrite",t=>{t.objectStore("chunks").add({mid:m.id,data:blob});const ms=t.objectStore("meta");const g=ms.get(m.id);g.onsuccess=()=>{if(g.result){g.result.last=Date.now();ms.put(g.result)}}})},
+  chunk(m,blob,seg){if(!m||!m.id)return;return this.tx(["chunks","meta"],"readwrite",t=>{t.objectStore("chunks").add({mid:m.id,data:blob,seg:seg||0});const ms=t.objectStore("meta");const g=ms.get(m.id);g.onsuccess=()=>{if(g.result){g.result.last=Date.now();ms.put(g.result)}}})},
   drop(id){return this.tx(["chunks","meta"],"readwrite",t=>{t.objectStore("meta").delete(id);const ix=t.objectStore("chunks").index("mid");const c=ix.openKeyCursor(IDBKeyRange.only(id));c.onsuccess=()=>{const cur=c.result;if(cur){t.objectStore("chunks").delete(cur.primaryKey);cur.continue()}}})},
   async all(){const metas=await this.tx(["meta"],"readonly",t=>t.objectStore("meta").getAll())||[];
-    for(const m of metas)m.chunks=(await this.tx(["chunks"],"readonly",t=>t.objectStore("chunks").index("mid").getAll(IDBKeyRange.only(m.id)))||[]).map(x=>x.data);
+    for(const m of metas){const rows=(await this.tx(["chunks"],"readonly",t=>t.objectStore("chunks").index("mid").getAll(IDBKeyRange.only(m.id)))||[]);m.chunks=rows.map(x=>x.data);m.segs=[];rows.forEach(x=>{const k=x.seg||0;(m.segs[k]=m.segs[k]||[]).push(x.data)});m.segs=m.segs.filter(Boolean)}
     return metas}
 };
+/* 29-Dec: in the Platypus Android app, Meeting mode records with the phone's own recorder, which keeps going
+   with the screen locked or another app open. Same site and same data as the computer. */
+const AND=window.PlatypusAndroid||null;
+const useRecApp=()=>!!AND;
+function recApp(action,title){try{if(action==="start")AND.startRecording(title||"Meeting");else AND.stopRecording()}catch(e){}}
+window.onPlatypusRecordingStopped=msg=>{if(msg)nStatus(msg);if(meet&&meet.native){meet.native=false;meet.audio="stopped";if(msg)nStatus(msg+" Switch Meeting mode off and on to record again.")}};
+/* keep the screen awake while Meeting mode is on (web recording stops on many phones once the screen locks) */
+async function holdScreen(){if(!meet||meet.native||!("wakeLock" in navigator)||document.visibilityState!=="visible")return;
+  try{if(meet.wl&&!meet.wl.released)return;meet.wl=await navigator.wakeLock.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!meet)return;const now=Date.now();
+  if(document.visibilityState==="hidden"){meet.hiddenAt=now}else{
+    const m=meet,h=m.hiddenAt;m.hiddenAt=0;holdScreen();
+    /* give the recorder a moment to hand over anything it held while hidden before judging a gap */
+    setTimeout(()=>{if(meet!==m)return;if(h&&now-h>15000&&m.lastChunk&&m.lastChunk<now-15000)gapNote(m,Math.max(h,m.lastChunk),now);checkAudio()},4000)}});
+function gapNote(m,from,to){if(!m||m.native)return;m.gaps=m.gaps||[];const g=m.gaps[m.gaps.length-1];if(g&&from-g[1]<20000){g[1]=to}else m.gaps.push([from,to]);
+  if(!document.hidden)nStatus("Recording had a gap from "+tmS(from)+" to "+tmS(to)+" (the screen locked or Platypus was in the background). It is recording again.")}
+const tmS=d=>new Date(d).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"});
+/* restart the microphone if the phone stopped it; the new part saves as a separate file */
+function checkAudio(){const m=meet;if(!m||m.native||m.audio!=="on"||m.restarting)return;
+  const tr=m.stream&&m.stream.getAudioTracks()[0];const dead=!tr||tr.readyState==="ended"||!m.rec||m.rec.state==="inactive";
+  const stale=m.lastChunk&&Date.now()-m.lastChunk>20000;
+  if(!dead&&!stale)return;if(document.hidden)return;
+  gapNote(m,m.lastChunk||Date.now(),Date.now());startAudio(m)}
+setInterval(checkAudio,10000);
 async function recoverMeetings(){
   const list=await MB.all();let n=0;
   for(const r of list){
     if(meet&&meet.id===r.id)continue;
     if(Date.now()-(r.last||0)<90000)continue; /* still live in another window */
     const base=((r.title||"Meeting").replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(r.start).toISOString().slice(0,10);
-    if(r.chunks.length){await dlFile(base+" notes (recovered).webm",new Blob(r.chunks,{type:r.mime||"audio/webm"}));n++}
+    if(r.chunks.length){const sg=r.segs&&r.segs.length?r.segs:[r.chunks];for(let i=0;i<sg.length;i++){await dlFile(base+" notes"+(sg.length>1?" part "+(i+1):"")+" (recovered).webm",new Blob(sg[i],{type:r.mime||"audio/webm"}));n++}}
     if(r.lines&&r.lines.length){const tm=d=>new Date(d).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"});
       const txt=(r.title||"Meeting")+" (recovered)\r\n"+new Date(r.start).toLocaleDateString("en-AU")+"  from "+tm(r.start)+"\r\n\r\n"+r.lines.map(l=>"["+tm(l.t)+"] "+l.text).join("\r\n")+"\r\n";
       await dlFile(base+" transcript (recovered).txt",new Blob([txt],{type:"text/plain"}));n++}
@@ -1774,20 +1798,30 @@ function fmtDur(ms){const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(
 function mStat(){if(!meet)return;const a=meet.audio==="on"?"Recording audio":meet.audio==="no"?"Audio not available here":"Starting audio…";
   const t=!dictNs?"Transcript not available here":meet.dictOn?"Transcribing":meet.dictErr?"Transcript off":"Transcript starting…";
   $n("n-mstat").textContent=a+(meet.note?"  ·  "+meet.note:"")}
+function startAudio(m){
+  m.restarting=true;if(m.stream)m.stream.getTracks().forEach(t=>t.stop());
+  if(m.rec&&m.rec.state!=="inactive"){try{m.rec.stop()}catch(e){}}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
+    m.restarting=false;if(meet!==m){st.getTracks().forEach(t=>t.stop());return}
+    m.stream=st;let r;try{r=new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(e){r=new MediaRecorder(st)}m.rec=r;
+    m.segs=m.segs||[];const seg=m.segs.length;const part=[];m.segs.push(part);
+    m.mime=r.mimeType||"audio/webm";MB.meta(m);
+    r.ondataavailable=e=>{if(e.data&&e.data.size){m.lastChunk=Date.now();part.push(e.data);m.chunks.push(e.data);MB.chunk(m,e.data,seg)}};
+    r.onerror=()=>{setTimeout(checkAudio,500)};
+    const tr=st.getAudioTracks()[0];if(tr)tr.onended=()=>{setTimeout(checkAudio,500)};
+    r.start(5000);m.lastChunk=Date.now();m.audio="on";mStat();
+  }).catch(()=>{m.restarting=false;if(meet===m){if(m.audio==="on"){nStatus("Recording stopped at "+tmS(Date.now())+" and the microphone couldn't be started again.")}else m.audio="no";mStat()}});
+}
 function startMeeting(){
   if(!loadedId||!body.isContentEditable)return;
   meet={id:"m"+Date.now(),start:Date.now(),page:loadedId,title:titleIn.value.trim()||"Meeting",lines:[],chunks:[],audio:"",dictOn:false};
   MB.meta(meet);lastRec=null;const old=$n("n-msave");if(old)old.remove();
   /* dictation must start straight from the click */
-  if(dictNs){try{dictNs.start().catch(e=>{if(meet){meet.dictErr=true;meet.note=e&&e.code==="not_granted"?"Microphone not allowed for the transcript":"";mStat()}})}catch(e){meet.dictErr=true}}
-  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder){
-    navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
-      if(!meet){st.getTracks().forEach(t=>t.stop());return}
-      const m=meet;m.stream=st;let r;try{r=new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(e){r=new MediaRecorder(st)}m.rec=r;
-      m.mime=r.mimeType||"audio/webm";MB.meta(m);
-      r.ondataavailable=e=>{if(e.data&&e.data.size){m.chunks.push(e.data);MB.chunk(m,e.data)}};r.start(5000);m.audio="on";mStat();
-    }).catch(()=>{if(meet){meet.audio="no";mStat()}});
-  }else meet.audio="no";
+  if(dictNs&&!useRecApp()){try{dictNs.start().catch(e=>{if(meet){meet.dictErr=true;meet.note=e&&e.code==="not_granted"?"Microphone not allowed for the transcript":"";mStat()}})}catch(e){meet.dictErr=true}}
+  if(useRecApp()){meet.native=true;meet.audio="phone";recApp("start",meet.title)}
+  else if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)startAudio(meet);
+  else meet.audio="no";
+  holdScreen();
   mBtn.innerHTML=swIc(true)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","true");mBtn.classList.add("live");
   $n("n-meetbar").hidden=false;$n("n-mdot").hidden=false;$n("n-mlive").textContent="";
   meet.timer=setInterval(()=>{if(meet)$n("n-mtime").textContent=fmtDur(Date.now()-meet.start)},1000);
@@ -1821,6 +1855,8 @@ function transcriptNodes(m,end){
 }
 async function endMeeting(){
   const m=meet;if(!m)return;meet=null;const end=Date.now();clearInterval(m.timer);
+  try{if(m.wl)m.wl.release()}catch(e){}
+  if(m.native){recApp("stop")}
   mBtn.innerHTML=swIc(false)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.classList.remove("live");$n("n-mdot").hidden=true;
   $n("n-mstat").textContent="Finishing…";$n("n-mlive").textContent="";
   if(dictNs&&m.dictOn){try{await dictNs.stop()}catch(e){}}
@@ -1828,7 +1864,11 @@ async function endMeeting(){
   let audioMsg="";
   if(m.rec&&m.rec.state!=="inactive"){await new Promise(res=>{m.rec.onstop=res;try{m.rec.stop()}catch(e){res()}})}
   if(m.stream)m.stream.getTracks().forEach(t=>t.stop());
-  if(m.chunks.length){lastRec={blob:new Blob(m.chunks,{type:(m.rec&&m.rec.mimeType)||"audio/webm"}),name:(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10)+" notes.webm"}}
+  const segs=(m.segs||[]).filter(x=>x.length);
+  if(segs.length>1){const b0=(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10);
+    for(let i=0;i<segs.length;i++)await dlFile(b0+" notes part "+(i+1)+".webm",new Blob(segs[i],{type:(m.rec&&m.rec.mimeType)||"audio/webm"}))}
+  else if(m.chunks.length){lastRec={blob:new Blob(m.chunks,{type:(m.rec&&m.rec.mimeType)||"audio/webm"}),name:(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10)+" notes.webm"}}
+  if(m.gaps&&m.gaps.length)nStatus("Saved. The recording has "+(m.gaps.length===1?"a gap":m.gaps.length+" gaps")+": "+m.gaps.map(g=>tmS(g[0])+" to "+tmS(g[1])).join(", ")+".");
   /* 15-Dec: nothing shown; files go straight to Downloads */
   const base=(m.title.replace(/[\\/:*?"<>|]+/g," ").trim()||"Meeting")+" "+new Date(m.start).toISOString().slice(0,10);
   if(lastRec&&lastRec.blob.size>0){await dlFile(lastRec.name,lastRec.blob)}
@@ -1840,6 +1880,8 @@ async function endMeeting(){
   setTimeout(()=>{MB.drop(m.id)},3000);
 }
 async function dlFile(name,blob){
+  if(AND&&AND.saveFile){try{const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;r.readAsDataURL(blob)});
+    if(AND.saveFile(name,blob.type||"",b64))return}catch(e){}}
   if(dlNs){try{await dlNs.save({filename:name,data:blob});return}catch(e){}}
   try{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){}
 }
