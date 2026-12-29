@@ -17,6 +17,13 @@ for i in $(seq 1 90); do
   if grep -q "FATAL EXCEPTION" emulator-log.txt; then echo "App crashed"; ok=0; break; fi
   if grep -q "RESULT" emulator-log.txt; then break; fi
 done
+# a first run can trigger the offline speech pack download: give it a minute, then try once more
+if [ $ok = 1 ] && grep -q "RESULT lines=0" emulator-log.txt; then
+  sleep 60; adb shell am force-stop $P; adb logcat -c
+  adb shell am start -W -n $P/.MainActivity --es selfTest sample.aac
+  for i in $(seq 1 60); do sleep 2; adb logcat -d -s PlatypusTest:I AndroidRuntime:E >> emulator-log2.txt 2>/dev/null; grep -q "RESULT" emulator-log2.txt && break; done
+  echo "--- second try ---" >> emulator-log.txt; sort -u emulator-log2.txt >> emulator-log.txt
+fi
 adb logcat -d > emulator-full-log.txt 2>/dev/null; grep -iE "Platypus|AndroidRuntime|SpeechRecognizer" emulator-full-log.txt | tail -200 >> emulator-log.txt
 cat emulator-log.txt | head -60
 adb shell pidof $P >/dev/null || { echo "App is not running any more"; ok=0; }
