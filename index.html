@@ -1,4 +1,11 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* new-version bar and scroll bars */
+#app-upd{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left,0px));padding-top:max(10px,env(safe-area-inset-top,0px));background:#0F548C;color:#fff;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#app-upd[hidden]{display:none}
+#app-upd button{font:inherit;font-weight:bold;background:#fff;color:#0F548C;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+#app-upd .x{background:none;color:#fff;font-weight:normal;padding:8px}
+@media (max-width:600px){html,*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}
+@media (min-width:601px){html{scrollbar-gutter:stable}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#BDBDBD;border-radius:5px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-track{background:transparent}}
+</style>
 <title>Platypus</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#dde2e8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1f2a3a" media="(prefers-color-scheme: dark)"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <script>/* 29-Dec (G19): e-ink mode for KK's BOOX Note Air3 C. On by itself on a BOOX; the header button switches it. */
@@ -607,6 +614,7 @@ body.ink-open{overflow:hidden}
 </style>
 
 </head><body>
+<div id="app-upd" role="status" hidden><button type="button" id="app-upd-go">Update now</button><span>A new version of Platypus is ready.</span><button type="button" class="x" id="app-upd-x" aria-label="Not now">Later</button></div>
 <nav id="orgbar" aria-label="Modules"><button type="button" id="pm-btn" aria-label="Menu" aria-expanded="false" aria-controls="pm-drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="ob-brand"><img id="ob-logo" alt="">Platypus</p><div id="ob-tabs" role="group" aria-label="Module"><button type="button" data-m="tasks" aria-pressed="true">Task Board</button><button type="button" data-m="notes" aria-pressed="false">Notebook</button></div><span id="pm-where" aria-live="polite"></span></nav>
 <div id="mod-tasks">
 <header>
@@ -2549,5 +2557,13 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
   addEventListener("touchend",e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);
     if(innerWidth<=600&&dy<60){if(!dr.classList.contains("open")&&dx>60&&!document.body.classList.contains("ink-open"))open();else if(dr.classList.contains("open")&&dx<-60)close()}sx=null},{passive:true});
 })();
+</script>
+<script>
+/* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
+(function(){const MINE="platypus-v36";let shown=false,snooze=0;
+async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
+document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
+document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
+setTimeout(chk,5000);setInterval(chk,10*6e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()});window.addEventListener("online",chk)})();
 </script>
 </body></html>

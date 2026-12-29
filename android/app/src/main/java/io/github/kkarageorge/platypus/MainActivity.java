@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
 
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
+  @Override protected void onResume() { super.onResume(); Updater.check(this); }
   @Override protected void onPause() { if (pen != null) pen.stop(); web.evaluateJavascript("window.onBooxPenOff&&window.onBooxPenOff()", null); super.onPause(); }
   @Override protected void onDestroy() { RecorderService.onStopped = null; RecorderService.onTranscript = null; super.onDestroy(); }
 
