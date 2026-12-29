@@ -1,6 +1,11 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Platypus</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#dde2e8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1f2a3a" media="(prefers-color-scheme: dark)"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<script>/* 29-Dec (G19): e-ink mode for KK's BOOX Note Air3 C. On by itself on a BOOX; the header button switches it. */
+(function(){var d=document.documentElement,v=null;try{v=localStorage.getItem("pl-eink")}catch(e){}
+var ua=navigator.userAgent||"",boox=/BOOX|ONYX|EInk\/|NoteAir|Note ?Max|Tab ?Ultra|TabMini|Palma|Go ?Color|NovaAir|Nova ?\d|Leaf ?\d/i.test(ua);
+if(/[#&?]eink=1/.test(location.hash+location.search))v="1";
+if(v==="1"||(v!=="0"&&boox)){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/supabase.js"></script>
 <script src="platypus.js"></script>
 <meta name="claude:search" content="A personal organiser with modules. The Task Board module is a Planner-style kanban board with buckets, a backlog and cards. The Notebook module works like OneNote: pick a notebook from one dropdown grouped by Claude Project, then a folding list of sections and pages with headings, bullets, tick boxes, tables and links, plus search across every note.">
@@ -543,6 +548,23 @@ mark{background:#FFEB9C;color:#242424;border-radius:2px}
 body.view-needs #sprintbar{display:none}
 @media (max-width:600px){.nd-row{flex-wrap:wrap}.nd-proj{flex:1 1 100%;padding-left:48px;white-space:normal;box-sizing:border-box;min-width:0}.seg button{padding:6px 10px}}
 .card .c-meta .c-key{margin-left:auto}
+
+/* ---- e-ink mode (G19): black on white, no motion, no shadows, bigger targets, fewer screen refreshes ---- */
+:root[data-eink][data-eink]{--bg:#FFFFFF;--cell:#FFFFFF;--col:#FFFFFF;--card:#FFFFFF;--fg:#000000;--muted:#000000;--line:#000000;--accent:#000000;--accent-fg:#FFFFFF;--teal:#000000;--mine:#000000;--ai:#000000;color-scheme:light}
+:root[data-eink] *,:root[data-eink] *::before,:root[data-eink] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important;box-shadow:none!important;text-shadow:none!important}
+:root[data-eink] body{font-size:16px;background:#fff;color:#000}
+:root[data-eink] .card,:root[data-eink] .row-i,:root[data-eink] .nd-row,:root[data-eink] .n-ed,:root[data-eink] .sprintbar,:root[data-eink] .panel,:root[data-eink] .ctx,:root[data-eink] .ms-menu{border:2px solid #000!important}
+:root[data-eink] button,:root[data-eink] select,:root[data-eink] input{min-height:44px}
+:root[data-eink] .switch button[aria-pressed="true"],:root[data-eink] .switch.big button[aria-pressed="true"],:root[data-eink] #ob-tabs button[aria-pressed="true"]{background:#000!important;color:#fff!important}
+:root[data-eink] .n-item[aria-current="true"],:root[data-eink] .n-row.pg[aria-current="true"],:root[data-eink] .bl-sec.active{outline:2px solid #000;outline-offset:-2px}
+:root[data-eink] .card.linked,:root[data-eink] .row-i.linked{outline:4px solid #000}
+:root[data-eink] a{color:#000;text-decoration:underline}
+:root[data-eink] #n-body font{color:#000!important;text-decoration:underline dotted}
+:root[data-eink] #eink-tg[aria-pressed="true"]{background:#000;color:#fff}
+:root[data-eink] .dot.kk{background:#fff!important;border:2px solid #000;box-sizing:border-box}
+:root[data-eink] .dot.claude{background:#000!important;border-radius:2px}
+:root[data-eink] #pl-acct{color:#000!important;opacity:1!important}
+:root[data-eink] button:disabled{color:#000!important;opacity:.6}
 </style>
 
 </head><body>
@@ -568,6 +590,7 @@ body.view-needs #sprintbar{display:none}
     </div>
     <button type="button" class="btn small quiet" id="proj-edit">Project settings</button>
     <button type="button" class="btn small quiet" id="proj-new">+ Project</button>
+    <button type="button" class="btn small quiet" id="eink-tg" aria-pressed="false" title="Black and white, no animation, for e-ink screens such as a BOOX">E-ink mode</button>
     <button type="button" class="btn small" id="install" hidden>Install as app</button>
   </div>
 </header>
@@ -2349,4 +2372,9 @@ setMod(mod,true);
 const pb=document.getElementById("n-pages-btn");if(pb)pb.onclick=()=>{const g=document.querySelector(".n-grid");g.classList.add("show-tree");scrollTo({top:0})};})();
 </script>
 
+<script>/* e-ink mode switch (G19) */
+(function(){var b=document.getElementById("eink-tg");if(!b)return;var d=document.documentElement;
+function show(){b.setAttribute("aria-pressed",d.hasAttribute("data-eink")?"true":"false")}show();
+b.addEventListener("click",function(){var on=!d.hasAttribute("data-eink");try{localStorage.setItem("pl-eink",on?"1":"0")}catch(e){}
+if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{d.removeAttribute("data-eink");d.removeAttribute("data-theme")}show()})})();</script>
 </body></html>
