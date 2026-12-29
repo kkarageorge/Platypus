@@ -57,9 +57,13 @@ public class MainActivity extends Activity {
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
     web.addJavascriptInterface(new Bridge(), "PlatypusAndroid");
     web.setWebViewClient(new WebViewClient() {
+      @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) { track(url); }
+      @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { track(url); }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-        Uri u = r.getUrl(); String sc = u.getScheme();
-        if ("http".equals(sc) || "https".equals(sc)) return false; // sign-in and the site stay in the app
+        Uri u = r.getUrl();
+        if (inApp(u)) return false; // Platypus and its Microsoft / Supabase sign-in stay in the app
+        // any other link (a website in a note, a document) opens in the phone's browser, so the back button
+        // still leads back to Platypus and the page never loses its place
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
         return true;
       }
@@ -67,6 +71,7 @@ public class MainActivity extends Activity {
     web.setWebChromeClient(new WebChromeClient() {
       @Override public void onPermissionRequest(PermissionRequest req) {
         runOnUiThread(() -> {
+          if (!"kkarageorge.github.io".equals(req.getOrigin().getHost())) { req.deny(); return; }
           if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) req.grant(req.getResources());
           else { pendingWebMic = req; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2); }
         });
@@ -85,14 +90,7 @@ public class MainActivity extends Activity {
       v.setPadding(i.left, i.top, i.right, i.bottom);
       return android.view.WindowInsets.CONSUMED;
     });
-    boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-    int bar = night ? Color.rgb(31, 31, 31) : Color.WHITE;
-    web.setBackgroundColor(bar);
-    frame.setBackgroundColor(bar);
-    getWindow().setStatusBarColor(bar);
-    getWindow().setNavigationBarColor(bar);
-    int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-    getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : light, light);
+    bars();
     RecorderService.onTranscript = () -> runOnUiThread(() -> {
       if (web != null) web.evaluateJavascript("window.onPlatypusTranscript&&window.onPlatypusTranscript()", null);
     });
@@ -101,6 +99,32 @@ public class MainActivity extends Activity {
     if (b != null) web.restoreState(b); else web.loadUrl(HOME);
     Updater.check(this);
     selfTest();
+  }
+
+  /** Pages that open inside the app. Everything else goes to the browser. */
+  static boolean inApp(Uri u) {
+    String h = u.getHost() == null ? "" : u.getHost().toLowerCase(java.util.Locale.ROOT);
+    if (!"https".equals(u.getScheme())) return false;
+    if (h.equals("kkarageorge.github.io")) return u.getPath() != null && u.getPath().startsWith("/Platypus");
+    return h.endsWith(".supabase.co") || h.endsWith("microsoftonline.com") || h.endsWith(".microsoft.com")
+        || h.endsWith(".live.com") || h.endsWith(".msauth.net") || h.endsWith(".msftauth.net") || h.endsWith(".office.com")
+        || h.endsWith(".windows.net") || h.equals("login.live.com");
+  }
+  /** Bridge calls only count from Platypus itself, never from a page a link led to. */
+  private volatile boolean onPlatypus = true;
+  private void track(String url) { try { onPlatypus = url != null && inApp(Uri.parse(url)) && Uri.parse(url).getHost().equals("kkarageorge.github.io"); } catch (Exception e) { onPlatypus = false; } }
+
+  /** Phone switched between light and dark (Samsung does it at sunset): recolour the bars to match. */
+  @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); bars(); }
+  private void bars() {
+    boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    int bar = night ? Color.rgb(31, 31, 31) : Color.WHITE;
+    web.setBackgroundColor(bar);
+    if (web.getParent() instanceof android.view.View) ((android.view.View) web.getParent()).setBackgroundColor(bar);
+    getWindow().setStatusBarColor(bar);
+    getWindow().setNavigationBarColor(bar);
+    int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+    getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : light, light);
   }
 
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
@@ -145,16 +169,16 @@ public class MainActivity extends Activity {
 
   /** window.PlatypusAndroid in the page */
   class Bridge {
-    @JavascriptInterface public boolean startRecording(String title) { runOnUiThread(() -> startRec(title)); return true; }
+    @JavascriptInterface public boolean startRecording(String title) { if (!onPlatypus) return false; runOnUiThread(() -> startRec(title)); return true; }
     @JavascriptInterface public void stopRecording() { runOnUiThread(() -> RecorderService.send(MainActivity.this, RecorderService.STOP, null)); }
     @JavascriptInterface public boolean isRecording() { return RecorderService.running; }
     /** {title, page}: start recording for a notes page; the transcript comes back for that page. */
-    @JavascriptInterface public boolean startMeeting(String json) {
+    @JavascriptInterface public boolean startMeeting(String json) { if (!onPlatypus) return false;
       try { JSONObject o = new JSONObject(json); runOnUiThread(() -> startRec(o.optString("title", "Meeting"), o.optString("page", ""))); return true; }
       catch (Exception e) { return false; }
     }
     /** BOOX pen over the page's Ink box. False on other devices, or if the BOOX pen layer can't start. */
-    @JavascriptInterface public boolean penStart(String json) {
+    @JavascriptInterface public boolean penStart(String json) { if (!onPlatypus) return false;
       if (!BooxPen.isBoox()) return false;
       java.util.concurrent.FutureTask<Boolean> t = new java.util.concurrent.FutureTask<>(() -> { if (pen == null) pen = new BooxPen(web); return pen.start(json); });
       runOnUiThread(t);
@@ -163,13 +187,18 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void penStop() { runOnUiThread(() -> { if (pen != null) pen.stop(); }); }
     @JavascriptInterface public void penRefresh() { runOnUiThread(() -> { if (pen != null) pen.refresh(); }); }
     @JavascriptInterface public void penTool(String t) { runOnUiThread(() -> { if (pen != null) pen.tool(t); }); }
-    @JavascriptInterface public String takeTranscripts() { return RecorderService.pending(MainActivity.this); }
+    /** The recording in progress, so a reopened page can show Meeting mode on for its page. */
+    @JavascriptInterface public String recordingInfo() {
+      try { return new JSONObject().put("on", RecorderService.running).put("page", RecorderService.curPage)
+          .put("title", RecorderService.curTitle).put("start", RecorderService.startedAt).toString(); } catch (Exception e) { return "{}"; }
+    }
+    @JavascriptInterface public String takeTranscripts() { if (!onPlatypus) return "[]"; return RecorderService.pending(MainActivity.this); }
     @JavascriptInterface public void doneTranscript(String id) { RecorderService.taken(MainActivity.this, id); }
     @JavascriptInterface public String version() {
       try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()); } catch (Exception e) { return "?"; }
     }
     /** Save a file the page made (transcript, recovered audio) to Downloads. */
-    @JavascriptInterface public boolean saveFile(String name, String mime, String base64) {
+    @JavascriptInterface public boolean saveFile(String name, String mime, String base64) { if (!onPlatypus) return false;
       try {
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name.replaceAll("[\\\\/:*?\"<>|]+", " ").trim());

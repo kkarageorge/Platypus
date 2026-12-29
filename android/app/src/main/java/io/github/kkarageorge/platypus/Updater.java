@@ -41,7 +41,7 @@ class Updater {
         if (latest <= mine || apk == null) return;
         final String url = apk; final long v = latest;
         a.runOnUiThread(() -> {
-          if (a.isFinishing() || RecorderService.running) return; // never interrupt a recording
+          if (a.isFinishing() || RecorderService.running || RecorderService.transcribing) return; // never interrupt a recording or its transcript
           new AlertDialog.Builder(a).setTitle("Update Platypus?")
               .setMessage("A newer version of the Platypus app is ready (version " + v + "). It takes a few seconds.")
               .setPositiveButton("Update", (d, w) -> install(a, url))
@@ -78,7 +78,7 @@ class Updater {
                 Toast.makeText(c, "Update didn't install: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
               }
             }
-          }, new IntentFilter(ACTION), Context.RECEIVER_EXPORTED);
+          }, new IntentFilter(ACTION), Context.RECEIVER_NOT_EXPORTED); // only the phone's installer answers, through our own PendingIntent
           Intent back = new Intent(ACTION).setPackage(a.getPackageName());
           s.commit(PendingIntent.getBroadcast(a, id, back, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
         }
