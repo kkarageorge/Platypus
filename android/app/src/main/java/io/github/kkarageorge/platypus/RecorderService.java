@@ -32,6 +32,10 @@ public class RecorderService extends Service {
   public static volatile String fileName = "";
   /** Told when a recording ends, with a problem message or null. */
   public static volatile java.util.function.Consumer<String> onStopped;
+  /** Told when a transcript has been saved and is waiting for the page to pick it up. */
+  public static volatile Runnable onTranscript;
+  private String page = "", title = "Meeting";
+  private volatile boolean transcribingNow = false;
 
   private MediaRecorder rec;
   private ParcelFileDescriptor pfd;
@@ -42,8 +46,11 @@ public class RecorderService extends Service {
 
   @Override public int onStartCommand(Intent intent, int flags, int startId) {
     String a = intent == null ? null : intent.getAction();
-    if (STOP.equals(a)) { finish(null); return START_NOT_STICKY; }
-    if (START.equals(a) && !running) begin(intent.getStringExtra("title"));
+    if (STOP.equals(a)) { if (!transcribingNow) finish(null); return START_NOT_STICKY; }
+    if (START.equals(a) && !running) {
+      page = intent.getStringExtra("page"); if (page == null) page = "";
+      begin(intent.getStringExtra("title"));
+    }
     return START_NOT_STICKY;
   }
 
@@ -62,6 +69,7 @@ public class RecorderService extends Service {
   private void begin(String title) {
     channels();
     if (title == null || title.trim().isEmpty()) title = "Meeting";
+    this.title = title;
     String clean = title.replaceAll("[\\\\/:*?\"<>|]+", " ").trim();
     if (clean.length() > 80) clean = clean.substring(0, 80).trim();
     String day = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -120,10 +128,81 @@ public class RecorderService extends Service {
     long mins = (System.currentTimeMillis() - startedAt) / 60000;
     try { rec.stop(); } catch (Exception ignored) { }
     cleanup();
+    java.util.function.Consumer<String> cb = onStopped; if (cb != null) cb.accept(problem);
+    if (android.os.Build.VERSION.SDK_INT >= 33 && uri != null) {
+      // keep going in the foreground while the phone writes the transcript
+      transcribing(problem != null ? problem : "Recording saved (" + mins + " min). Writing the transcript…");
+      final Uri u = uri; final long t0 = startedAt; final String name = fileName;
+      transcribingNow = true;
+      new Transcriber(this, u, (lines, why) -> {
+        transcribingNow = false;
+        saveTranscript(lines, t0, name, why);
+        if (running) return; // a new recording started meanwhile
+        stopForeground(STOP_FOREGROUND_REMOVE); stopSelf();
+      }).start();
+      return;
+    }
     stopForeground(STOP_FOREGROUND_REMOVE);
     done(problem != null ? problem : "Saved to Downloads (" + mins + " min)", fileName);
-    java.util.function.Consumer<String> cb = onStopped; if (cb != null) cb.accept(problem);
     stopSelf();
+  }
+
+  private void transcribing(String text) {
+    channels();
+    Notification n = new Notification.Builder(this, CH)
+        .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+        .setContentTitle(fileName).setContentText(text).setProgress(0, 0, true)
+        .setOngoing(true).setContentIntent(openApp()).build();
+    getSystemService(NotificationManager.class).notify(NID, n);
+  }
+
+  /** Transcript to Downloads as .txt, and kept for the page to add to the meeting's notes page. */
+  private void saveTranscript(org.json.JSONArray lines, long t0, String audioName, String why) {
+    if (lines == null || lines.length() == 0) {
+      done(why != null ? why + " The recording is in Downloads." : "Saved to Downloads. No speech was picked up for a transcript.", audioName);
+      return;
+    }
+    try {
+      String base = audioName.replaceAll(" notes\\.aac$", "");
+      SimpleDateFormat hm = new SimpleDateFormat("h:mm a", Locale.US);
+      StringBuilder txt = new StringBuilder(title + "\r\n" + new SimpleDateFormat("d MMM yyyy", Locale.US).format(new Date(t0)) + "\r\n\r\n");
+      org.json.JSONArray out = new org.json.JSONArray();
+      for (int i = 0; i < lines.length(); i++) {
+        org.json.JSONObject l = lines.getJSONObject(i); long t = t0 + l.getLong("ms");
+        txt.append("[").append(hm.format(new Date(t))).append("] ").append(l.getString("text")).append("\r\n");
+        out.put(new org.json.JSONObject().put("t", t).put("text", l.getString("text")));
+      }
+      ContentValues v = new ContentValues();
+      v.put(MediaStore.MediaColumns.DISPLAY_NAME, base + " transcript.txt");
+      v.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+      v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+      Uri tu = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+      try (java.io.OutputStream o = getContentResolver().openOutputStream(tu)) { o.write(txt.toString().getBytes("UTF-8")); }
+      String id = "t" + t0;
+      org.json.JSONObject rec = new org.json.JSONObject().put("id", id).put("page", page).put("title", title)
+          .put("start", t0).put("end", System.currentTimeMillis()).put("lines", out);
+      java.io.File dir = new java.io.File(getFilesDir(), "transcripts"); dir.mkdirs();
+      try (java.io.FileOutputStream fo = new java.io.FileOutputStream(new java.io.File(dir, id + ".json"))) { fo.write(rec.toString().getBytes("UTF-8")); }
+      done("Transcript ready (" + lines.length() + " lines). Open Platypus to add it to the notes page.", base + " transcript.txt");
+      Runnable r = onTranscript; if (r != null) r.run();
+    } catch (Exception e) {
+      done("Recording saved, but the transcript couldn't be saved: " + e.getMessage(), audioName);
+    }
+  }
+
+  /** Transcripts waiting for the page, as a JSON array. */
+  static String pending(Context c) {
+    org.json.JSONArray a = new org.json.JSONArray();
+    java.io.File[] fs = new java.io.File(c.getFilesDir(), "transcripts").listFiles();
+    if (fs != null) for (java.io.File f : fs) {
+      try { a.put(new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"))); } catch (Exception ignored) { }
+    }
+    return a.toString();
+  }
+
+  static void taken(Context c, String id) {
+    if (id == null || !id.matches("t\\d+")) return;
+    new java.io.File(new java.io.File(c.getFilesDir(), "transcripts"), id + ".json").delete();
   }
 
   private void cleanup() {
@@ -149,9 +228,12 @@ public class RecorderService extends Service {
     super.onDestroy();
   }
 
-  static void send(Context c, String action, String title) {
+  static void send(Context c, String action, String title) { send(c, action, title, null); }
+
+  static void send(Context c, String action, String title, String page) {
     Intent i = new Intent(c, RecorderService.class).setAction(action);
     if (title != null) i.putExtra("title", title);
+    if (page != null) i.putExtra("page", page);
     if (START.equals(action)) c.startForegroundService(i); else c.startService(i);
   }
 }

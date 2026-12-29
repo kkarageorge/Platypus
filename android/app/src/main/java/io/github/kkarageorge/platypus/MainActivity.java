@@ -31,7 +31,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
   static final String HOME = "https://kkarageorge.github.io/Platypus/";
   private WebView web;
-  private String pendingTitle;
+  private String pendingTitle, pendingPage;
   private PermissionRequest pendingWebMic;
 
   @SuppressLint("SetJavaScriptEnabled")
@@ -90,6 +90,9 @@ public class MainActivity extends Activity {
     getWindow().setNavigationBarColor(bar);
     int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
     getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : light, light);
+    RecorderService.onTranscript = () -> runOnUiThread(() -> {
+      if (web != null) web.evaluateJavascript("window.onPlatypusTranscript&&window.onPlatypusTranscript()", null);
+    });
     setContentView(frame);
     frame.requestApplyInsets();
     if (b != null) web.restoreState(b); else web.loadUrl(HOME);
@@ -100,15 +103,17 @@ public class MainActivity extends Activity {
 
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
-  @Override protected void onDestroy() { RecorderService.onStopped = null; super.onDestroy(); }
+  @Override protected void onDestroy() { RecorderService.onStopped = null; RecorderService.onTranscript = null; super.onDestroy(); }
 
-  private void startRec(String title) {
+  private void startRec(String title) { startRec(title, null); }
+
+  private void startRec(String title, String page) {
     if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-      pendingTitle = title;
+      pendingTitle = title; pendingPage = page;
       requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}, 1);
       return;
     }
-    RecorderService.send(this, RecorderService.START, title);
+    RecorderService.send(this, RecorderService.START, title, page);
     PowerManager pm = getSystemService(PowerManager.class);
     if (!pm.isIgnoringBatteryOptimizations(getPackageName())) {
       // Samsung can stop background work to save battery; ask once per install to let Platypus keep recording
@@ -122,7 +127,7 @@ public class MainActivity extends Activity {
   @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
     boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     if (code == 1) {
-      if (mic && pendingTitle != null) startRec(pendingTitle);
+      if (mic && pendingTitle != null) startRec(pendingTitle, pendingPage);
       else if (!mic) {
         Toast.makeText(this, "Platypus needs the microphone to record meetings", Toast.LENGTH_LONG).show();
       }
@@ -138,6 +143,13 @@ public class MainActivity extends Activity {
     @JavascriptInterface public boolean startRecording(String title) { runOnUiThread(() -> startRec(title)); return true; }
     @JavascriptInterface public void stopRecording() { runOnUiThread(() -> RecorderService.send(MainActivity.this, RecorderService.STOP, null)); }
     @JavascriptInterface public boolean isRecording() { return RecorderService.running; }
+    /** {title, page}: start recording for a notes page; the transcript comes back for that page. */
+    @JavascriptInterface public boolean startMeeting(String json) {
+      try { JSONObject o = new JSONObject(json); runOnUiThread(() -> startRec(o.optString("title", "Meeting"), o.optString("page", ""))); return true; }
+      catch (Exception e) { return false; }
+    }
+    @JavascriptInterface public String takeTranscripts() { return RecorderService.pending(MainActivity.this); }
+    @JavascriptInterface public void doneTranscript(String id) { RecorderService.taken(MainActivity.this, id); }
     @JavascriptInterface public String version() {
       try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()); } catch (Exception e) { return "?"; }
     }
