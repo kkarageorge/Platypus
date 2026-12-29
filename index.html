@@ -552,16 +552,16 @@ body.view-needs #sprintbar{display:none}
 
 
 /* ---- phone menu (29-Dec, KK is left-handed): on phones the top tabs move into a drawer that slides in from the
-   left, opened by a round button at the bottom left where the left thumb rests ---- */
+   left, opened by the menu button at the left end of the header bar (KK didn't want a floating button) ---- */
 #pm-btn,#pm-veil,#pm-drawer,#pm-where{display:none}
 @media (max-width:600px){
   #ob-tabs,#views{display:none!important}
   #orgbar .ob-brand{font-size:19px!important;gap:8px!important;font-weight:bold}
   #pm-where{display:block!important;margin-left:auto;font-size:15px;color:var(--muted,#616161);white-space:nowrap}
-  body{padding-bottom:84px!important}
-  #pm-btn{display:flex;position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:55;width:58px;height:58px;border-radius:50%;
-    align-items:center;justify-content:center;background:var(--accent);color:var(--accent-fg);border:0;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+  #pm-btn{display:flex;flex:0 0 auto;width:44px;height:44px;margin:0 2px 0 -6px;border-radius:8px;align-items:center;justify-content:center;background:none;color:var(--fg);border:0;cursor:pointer}
+  #pm-btn:active{background:var(--cell)}
   #pm-btn svg{width:26px;height:26px}
+  #orgbar{align-items:center}
   #pm-veil{position:fixed;inset:0;z-index:56;background:rgba(0,0,0,.35)}
   #pm-veil.open{display:block}
   #pm-drawer{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:57;width:min(300px,82vw);background:var(--card,#fff);color:var(--fg);
@@ -576,7 +576,7 @@ body.view-needs #sprintbar{display:none}
   #pm-drawer .nv-count{margin-left:auto}
   #pm-drawer .pm-close{align-self:flex-start;margin:8px 18px 0;min-height:48px;padding:0 18px}
 }
-:root[data-eink] #pm-btn{background:#000;box-shadow:none;border:2px solid #000}
+:root[data-eink] #pm-btn{color:#000}
 :root[data-eink] #pm-drawer{transition:none;box-shadow:none;border-right:2px solid #000}
 :root[data-eink] #pm-veil{background:transparent}
 /* ---- ink sketches (G19) ---- */
@@ -607,7 +607,7 @@ body.ink-open{overflow:hidden}
 </style>
 
 </head><body>
-<nav id="orgbar" aria-label="Modules"><p class="ob-brand"><img id="ob-logo" alt="">Platypus</p><div id="ob-tabs" role="group" aria-label="Module"><button type="button" data-m="tasks" aria-pressed="true">Task Board</button><button type="button" data-m="notes" aria-pressed="false">Notebook</button></div><span id="pm-where" aria-live="polite"></span></nav>
+<nav id="orgbar" aria-label="Modules"><button type="button" id="pm-btn" aria-label="Menu" aria-expanded="false" aria-controls="pm-drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="ob-brand"><img id="ob-logo" alt="">Platypus</p><div id="ob-tabs" role="group" aria-label="Module"><button type="button" data-m="tasks" aria-pressed="true">Task Board</button><button type="button" data-m="notes" aria-pressed="false">Notebook</button></div><span id="pm-where" aria-live="polite"></span></nav>
 <div id="mod-tasks">
 <header>
   <div class="brand">
@@ -2512,7 +2512,7 @@ const pb=document.getElementById("n-pages-btn");if(pb)pb.onclick=()=>{const g=do
 function show(){b.setAttribute("aria-pressed",d.hasAttribute("data-eink")?"true":"false")}show();
 b.addEventListener("click",function(){var on=!d.hasAttribute("data-eink");try{localStorage.setItem("pl-eink",on?"1":"0")}catch(e){}
 if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{d.removeAttribute("data-eink");d.removeAttribute("data-theme")}show()})})();</script>
-<button type="button" id="pm-btn" aria-label="Menu" aria-expanded="false" aria-controls="pm-drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+
 <div id="pm-veil"></div>
 <nav id="pm-drawer" aria-label="Menu" aria-hidden="true"></nav>
 <script>
