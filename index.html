@@ -1879,7 +1879,7 @@ let pulling=false;
 async function pullTranscripts(){if(!AND||!AND.takeTranscripts||pulling)return;if(!ndb||!loaded){setTimeout(pullTranscripts,3000);return}
   pulling=true;try{let list=[];try{list=JSON.parse(AND.takeTranscripts()||"[]")}catch(e){}
     for(const t of list){try{const ok=await addTranscript(t);if(ok){AND.doneTranscript(t.id);if((t.lines||[]).length)sumQueue(t.page);nStatus("Meeting transcript added to "+((pages.find(x=>x.id===t.page)||{}).title||"its page")+".")}
-      else if(!pages.find(x=>x.id===t.page)){AND.doneTranscript(t.id);nStatus("A meeting transcript's page was deleted, so it stays in Downloads only.")}}catch(e){}}
+      else if(!pages.find(x=>x.id===t.page)){AND.doneTranscript(t.id);nStatus("A meeting transcript's page was deleted, so it stays in Downloads > Platypus only.")}}catch(e){}}
   }finally{pulling=false}}
 /* then Claude writes Key notes / Decisions / Action items above the transcript (Supabase function meeting-summary).
    Pages wait in a short queue on this device until that works, e.g. while offline. */
