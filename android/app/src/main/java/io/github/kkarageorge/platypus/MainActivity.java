@@ -44,6 +44,9 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setDatabaseEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
+    s.setTextZoom(100); // the phone's large-text setting otherwise enlarges every word and squashes the layout
+    s.setLoadWithOverviewMode(false);
+    s.setUseWideViewPort(true);
     s.setSupportMultipleWindows(false);
     s.setUserAgentString(s.getUserAgentString() + " PlatypusAndroid/1");
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
@@ -68,6 +71,17 @@ public class MainActivity extends Activity {
       if (web == null) return;
       web.evaluateJavascript("window.onPlatypusRecordingStopped&&window.onPlatypusRecordingStopped(" + JSONObject.quote(problem == null ? "" : problem) + ")", null);
     });
+    // keep the page clear of the status bar, camera cut-out and navigation bar (Android 15 draws under them by default)
+    web.setOnApplyWindowInsetsListener((v, in) -> {
+      android.graphics.Insets i = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+      v.setPadding(i.left, i.top, i.right, i.bottom);
+      return android.view.WindowInsets.CONSUMED;
+    });
+    getWindow().setStatusBarColor(Color.WHITE);
+    getWindow().setNavigationBarColor(Color.WHITE);
+    getWindow().getInsetsController().setSystemBarsAppearance(
+        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
     setContentView(web);
     if (b != null) web.restoreState(b); else web.loadUrl(HOME);
     Updater.check(this);
