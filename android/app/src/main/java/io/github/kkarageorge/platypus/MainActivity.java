@@ -73,8 +73,11 @@ public class MainActivity extends Activity {
       if (web == null) return;
       web.evaluateJavascript("window.onPlatypusRecordingStopped&&window.onPlatypusRecordingStopped(" + JSONObject.quote(problem == null ? "" : problem) + ")", null);
     });
-    // keep the page clear of the status bar, camera cut-out and navigation bar (Android 15 draws under them by default)
-    web.setOnApplyWindowInsetsListener((v, in) -> {
+    // keep the page clear of the status bar, camera cut-out and navigation bar (Android 15 draws apps under them).
+    // The padding goes on a frame around the page: padding on the page itself is ignored.
+    android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+    frame.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+    frame.setOnApplyWindowInsetsListener((v, in) -> {
       android.graphics.Insets i = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
       v.setPadding(i.left, i.top, i.right, i.bottom);
       return android.view.WindowInsets.CONSUMED;
@@ -82,11 +85,13 @@ public class MainActivity extends Activity {
     boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     int bar = night ? Color.rgb(31, 31, 31) : Color.WHITE;
     web.setBackgroundColor(bar);
+    frame.setBackgroundColor(bar);
     getWindow().setStatusBarColor(bar);
     getWindow().setNavigationBarColor(bar);
     int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
     getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : light, light);
-    setContentView(web);
+    setContentView(frame);
+    frame.requestApplyInsets();
     if (b != null) web.restoreState(b); else web.loadUrl(HOME);
     Updater.check(this);
   }
