@@ -80,7 +80,7 @@ public class RecorderService extends Service {
         PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     startedAt = System.currentTimeMillis();
     Notification n = new Notification.Builder(this, CH)
-        .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+        .setSmallIcon(R.drawable.ic_stat_platypus)
         .setContentTitle("Recording: " + clean)
         .setContentText("Keeps going with the screen locked. Tap Stop to save.")
         .setWhen(startedAt).setUsesChronometer(true).setShowWhen(true)
@@ -150,7 +150,7 @@ public class RecorderService extends Service {
   private void transcribing(String text) {
     channels();
     Notification n = new Notification.Builder(this, CH)
-        .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+        .setSmallIcon(R.drawable.ic_stat_platypus)
         .setContentTitle(fileName).setContentText(text).setProgress(0, 0, true)
         .setOngoing(true).setContentIntent(openApp()).build();
     getSystemService(NotificationManager.class).notify(NID, n);
@@ -217,7 +217,7 @@ public class RecorderService extends Service {
   private void done(String text, String name) {
     channels();
     Notification n = new Notification.Builder(this, CH_DONE)
-        .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+        .setSmallIcon(R.drawable.ic_stat_platypus)
         .setContentTitle(name == null ? "Platypus" : name)
         .setContentText(text).setAutoCancel(true).setContentIntent(openApp()).build();
     getSystemService(NotificationManager.class).notify(NID_DONE, n);
