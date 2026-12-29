@@ -4,7 +4,10 @@ set -u
 P=io.github.kkarageorge.platypus
 adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb push sample.aac /data/local/tmp/sample.aac
-adb shell "cat /data/local/tmp/sample.aac | run-as $P sh -c 'cat > files/sample.aac'" || adb shell run-as $P sh -c "mkdir -p files; cat /data/local/tmp/sample.aac > files/sample.aac"
+adb shell chmod 644 /data/local/tmp/sample.aac
+adb shell run-as $P mkdir -p files
+adb shell run-as $P cp /data/local/tmp/sample.aac files/sample.aac
+adb shell run-as $P ls -l files/
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity --es selfTest sample.aac
 ok=1
@@ -18,4 +21,6 @@ adb logcat -d > emulator-full-log.txt 2>/dev/null; grep -iE "Platypus|AndroidRun
 cat emulator-log.txt | head -60
 adb shell pidof $P >/dev/null || { echo "App is not running any more"; ok=0; }
 grep -q "RESULT" emulator-log.txt || { echo "Transcriber never answered"; ok=0; }
+grep -q "exists=true" emulator-log.txt || { echo "Sample didn't reach the app"; ok=0; }
+grep -q "RESULT lines=[1-9]" emulator-log.txt && echo "Speech recognised on the emulator" || echo "No speech recognised on the emulator (reported only)"
 [ $ok = 1 ] && echo "Emulator check passed" || exit 1
