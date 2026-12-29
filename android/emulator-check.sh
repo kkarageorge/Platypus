@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Called inside the emulator runner. Fails if the app crashes or the transcriber never answers.
+set -u
+P=io.github.kkarageorge.platypus
+adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk || exit 1
+adb push sample.aac /data/local/tmp/sample.aac
+adb shell "cat /data/local/tmp/sample.aac | run-as $P sh -c 'cat > files/sample.aac'" || adb shell run-as $P sh -c "mkdir -p files; cat /data/local/tmp/sample.aac > files/sample.aac"
+adb logcat -c
+adb shell am start -W -n $P/.MainActivity --es selfTest sample.aac
+ok=1
+for i in $(seq 1 90); do
+  sleep 2
+  adb logcat -d -s PlatypusTest:I AndroidRuntime:E > emulator-log.txt 2>/dev/null
+  if grep -q "FATAL EXCEPTION" emulator-log.txt; then echo "App crashed"; ok=0; break; fi
+  if grep -q "RESULT" emulator-log.txt; then break; fi
+done
+adb logcat -d > emulator-full-log.txt 2>/dev/null; grep -iE "Platypus|AndroidRuntime|SpeechRecognizer" emulator-full-log.txt | tail -200 >> emulator-log.txt
+cat emulator-log.txt | head -60
+adb shell pidof $P >/dev/null || { echo "App is not running any more"; ok=0; }
+grep -q "RESULT" emulator-log.txt || { echo "Transcriber never answered"; ok=0; }
+[ $ok = 1 ] && echo "Emulator check passed" || exit 1
