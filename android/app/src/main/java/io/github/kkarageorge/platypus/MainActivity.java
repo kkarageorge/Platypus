@@ -50,7 +50,9 @@ public class MainActivity extends Activity {
     s.setLoadWithOverviewMode(false);
     s.setUseWideViewPort(true);
     s.setSupportMultipleWindows(false);
-    s.setUserAgentString(s.getUserAgentString() + " PlatypusAndroid/1");
+    // BOOX e-ink tablets (made by Onyx) tell the page to start in e-ink mode
+    boolean eink = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toUpperCase(java.util.Locale.ROOT).matches(".*(ONYX|BOOX).*");
+    s.setUserAgentString(s.getUserAgentString() + " PlatypusAndroid/1" + (eink ? " EInk/1" : ""));
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
     web.addJavascriptInterface(new Bridge(), "PlatypusAndroid");
     web.setWebViewClient(new WebViewClient() {
