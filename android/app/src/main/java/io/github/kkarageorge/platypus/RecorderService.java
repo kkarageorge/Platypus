@@ -99,7 +99,7 @@ public class RecorderService extends Service {
       ContentValues v = new ContentValues();
       v.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
       v.put(MediaStore.MediaColumns.MIME_TYPE, "audio/aac");
-      v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+      v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Platypus");
       ContentResolver cr = getContentResolver();
       uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
       pfd = cr.openFileDescriptor(uri, "w");
@@ -150,7 +150,7 @@ public class RecorderService extends Service {
       return;
     }
     stopForeground(STOP_FOREGROUND_REMOVE);
-    done(problem != null ? problem : "Saved to Downloads (" + mins + " min)", fileName);
+    done(problem != null ? problem : "Saved to Downloads > Platypus (" + mins + " min)", fileName);
     stopSelf();
   }
 
@@ -166,7 +166,7 @@ public class RecorderService extends Service {
   /** Transcript to Downloads as .txt, and kept for the page to add to the meeting's notes page. */
   private void saveTranscript(org.json.JSONArray lines, long t0, String audioName, String why) {
     if (lines == null || lines.length() == 0) {
-      done(why != null ? why + " The recording is in Downloads." : "Saved to Downloads. No speech was picked up for a transcript.", audioName);
+      done(why != null ? why + " The recording is in Downloads > Platypus." : "Saved to Downloads > Platypus. No speech was picked up for a transcript.", audioName);
       return;
     }
     try {
@@ -182,7 +182,7 @@ public class RecorderService extends Service {
       ContentValues v = new ContentValues();
       v.put(MediaStore.MediaColumns.DISPLAY_NAME, base + " transcript.txt");
       v.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
-      v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+      v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Platypus");
       Uri tu = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
       try (java.io.OutputStream o = getContentResolver().openOutputStream(tu)) { o.write(txt.toString().getBytes("UTF-8")); }
       String id = "t" + t0;
