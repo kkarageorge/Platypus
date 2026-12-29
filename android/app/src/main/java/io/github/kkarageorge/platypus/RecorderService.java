@@ -30,6 +30,9 @@ public class RecorderService extends Service {
   public static volatile boolean running = false;
   public static volatile long startedAt = 0;
   public static volatile String fileName = "";
+  /** The notes page and title of the recording in progress, so a reopened page can show Meeting mode as on. */
+  public static volatile String curPage = "", curTitle = "";
+  public static volatile boolean transcribing = false;
   /** Told when a recording ends, with a problem message or null. */
   public static volatile java.util.function.Consumer<String> onStopped;
   /** Told when a transcript has been saved and is waiting for the page to pick it up. */
@@ -69,7 +72,7 @@ public class RecorderService extends Service {
   private void begin(String title) {
     channels();
     if (title == null || title.trim().isEmpty()) title = "Meeting";
-    this.title = title;
+    this.title = title; curTitle = title; curPage = page;
     String clean = title.replaceAll("[\\\\/:*?\"<>|]+", " ").trim();
     if (clean.length() > 80) clean = clean.substring(0, 80).trim();
     String day = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -128,14 +131,18 @@ public class RecorderService extends Service {
     long mins = (System.currentTimeMillis() - startedAt) / 60000;
     try { rec.stop(); } catch (Exception ignored) { }
     cleanup();
+    curPage = ""; curTitle = "";
     java.util.function.Consumer<String> cb = onStopped; if (cb != null) cb.accept(problem);
     if (android.os.Build.VERSION.SDK_INT >= 33 && uri != null) {
       // keep going in the foreground while the phone writes the transcript
       transcribing(problem != null ? problem : "Recording saved (" + mins + " min). Writing the transcript…");
       final Uri u = uri; final long t0 = startedAt; final String name = fileName;
-      transcribingNow = true;
+      transcribingNow = true; transcribing = true;
+      // the phone may sleep once the screen is off; keep it awake until the transcript is written (a 2-hour meeting takes a while)
+      try { wl = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "platypus:transcribe"); wl.acquire(3L * 60 * 60 * 1000); } catch (Exception ignored) { }
       new Transcriber(this, u, (lines, why) -> {
-        transcribingNow = false;
+        transcribingNow = false; transcribing = false;
+        try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception ignored) { }
         saveTranscript(lines, t0, name, why);
         if (running) return; // a new recording started meanwhile
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf();

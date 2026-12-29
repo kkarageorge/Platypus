@@ -1898,6 +1898,7 @@ async function runSummaries(){const sb=window.platypus&&window.platypus.sb;if(su
 window.onPlatypusTranscript=()=>{if(!started)start();pullTranscripts()};
 if(AND&&AND.takeTranscripts){document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.onPlatypusTranscript()});setTimeout(window.onPlatypusTranscript,1500)}
 if(sqGet().length){setTimeout(runSummaries,4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)runSummaries()})}
+if(AND&&AND.recordingInfo)document.addEventListener("visibilitychange",()=>{if(document.hidden)return;restoreAppMeeting();if(meet&&meet.native){let r={};try{r=JSON.parse(AND.recordingInfo()||"{}")}catch(e){}if(!r.on){const m=meet;meet=null;clearInterval(m.timer);syncMeetBtn()}}});
 window.onPlatypusRecordingStopped=msg=>{if(msg)nStatus(msg);if(meet&&meet.native){meet.native=false;meet.audio="stopped";if(msg)nStatus(msg+" Switch Meeting mode off and on to record again.")}};
 /* keep the screen awake while Meeting mode is on (web recording stops on many phones once the screen locks) */
 async function holdScreen(){if(!meet||meet.native||!("wakeLock" in navigator)||document.visibilityState!=="visible")return;
@@ -1944,7 +1945,18 @@ if(window.claude&&claude.use){
 const mBtn=mk("button","tb n-meetbtn");mBtn.innerHTML=swIc(false)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.type="button";
 mBtn.title="Meeting mode: tick on and what you type shows in blue";
 mBtn.addEventListener("mousedown",e=>e.preventDefault());
-mBtn.onclick=()=>{if(meet)endMeeting();else startMeeting()};
+mBtn.onclick=()=>{
+  /* in the phone app a recording carries on while other pages are opened; it's switched off on its own page */
+  if(meet&&meet.native&&meet.page!==loadedId){nStatus("Meeting mode is still recording for "+(((pages.find(x=>x.id===meet.page)||{}).title)||meet.title)+". Open that page to switch it off.");return}
+  if(meet)endMeeting();else startMeeting()};
+function syncMeetBtn(){const on=!!(meet&&meet.page===loadedId);if(mBtn.getAttribute("aria-pressed")===String(on))return;
+  mBtn.innerHTML=swIc(on)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed",String(on));mBtn.classList.toggle("live",on)}
+/* the page was reloaded (or Android closed it) while the phone kept recording: pick the meeting back up */
+function restoreAppMeeting(){if(meet||!AND||!AND.recordingInfo)return;let r;try{r=JSON.parse(AND.recordingInfo()||"{}")}catch(e){return}
+  if(!r.on||!r.page)return;
+  meet={id:"m"+(r.start||Date.now()),start:r.start||Date.now(),page:r.page,title:r.title||"Meeting",lines:[],chunks:[],audio:"phone",native:true,dictOn:false};
+  meet.timer=setInterval(()=>{if(meet)$n("n-mtime").textContent=fmtDur(Date.now()-meet.start)},1000);
+  syncMeetBtn();if(meet.page===loadedId){body.focus();blueType()}}
 tb.insertBefore(mBtn,tb.firstChild);
 tb.insertBefore(mk("span","n-sep"),mBtn.nextSibling);
 function fmtDur(ms){const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return h?h+":"+String(m%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0"):m+":"+String(s%60).padStart(2,"0")}
@@ -2151,7 +2163,8 @@ function meta(p){
 }
 function loadEditor(){
   document.querySelector(".n-grid").classList.toggle("has-page",!!curPage);
-  if(meet&&meet.page!==curPage)endMeeting();
+  if(meet&&meet.page!==curPage&&!meet.native)endMeeting();
+  setTimeout(()=>{restoreAppMeeting();syncMeetBtn()},0);
   const p=pages.find(x=>x.id===curPage);
   $n("n-banner").hidden=true;$n("n-linkbar").hidden=true;
   const blank=$n("n-blank"),wrap=$n("n-edwrap");
