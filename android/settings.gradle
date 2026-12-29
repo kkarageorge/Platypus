@@ -1,4 +1,8 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+dependencyResolutionManagement { repositories {
+  google(); mavenCentral()
+  // BOOX's own pen kit (Onyx Pen SDK), used only on BOOX tablets
+  maven { url 'https://repo.boox.com/repository/maven-public/'; content { includeGroupByRegex 'com\\.onyx.*' } }
+} }
 rootProject.name = "Platypus"
 include ":app"
