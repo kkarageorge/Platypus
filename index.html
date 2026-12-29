@@ -581,7 +581,9 @@ body.view-needs #sprintbar{display:none}
   #pm-drawer button.pm-it{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 18px;border:0;background:none;color:inherit;font:inherit;font-size:17px;text-align:left;cursor:pointer}
   #pm-drawer button.pm-it[aria-current="true"]{font-weight:bold;background:var(--cell);box-shadow:inset 4px 0 0 var(--accent)}
   #pm-drawer .nv-count{margin-left:auto}
-  #pm-drawer .pm-close{align-self:flex-start;margin:8px 18px 0;min-height:48px;padding:0 18px}
+  #pm-drawer .pm-head{padding-left:10px;gap:8px}
+  #pm-drawer .pm-x{display:flex;flex:0 0 auto;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:8px;background:none;color:var(--fg);cursor:pointer}
+  #pm-drawer .pm-x svg{width:26px;height:26px}
 }
 :root[data-eink] #pm-btn{color:#000}
 :root[data-eink] #pm-drawer{transition:none;box-shadow:none;border-right:2px solid #000}
@@ -2531,7 +2533,8 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
   const items=[{g:"Task Board"},{t:"Board",v:"board"},{t:"Backlog",v:"backlog"},{t:"Needs you",v:"needs"},{g:"Notes"},{t:"Notebook",m:"notes"}];
   function build(){dr.textContent="";
     const h=document.createElement("div");h.className="pm-head";const lg=document.getElementById("ob-logo");if(lg&&lg.src){const im=document.createElement("img");im.src=lg.src;im.alt="";h.append(im)}
-    h.append(document.createTextNode("Platypus"));dr.append(h);
+    h.append(document.createTextNode("Platypus"));
+    const x=document.createElement("button");x.type="button";x.className="pm-x";x.setAttribute("aria-label","Close menu");x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.onclick=close;h.prepend(x);dr.append(h);
     const inNotes=!document.getElementById("mod-notes").hidden;
     for(const it of items){
       if(it.g){const g=document.createElement("div");g.className="pm-grp";g.textContent=it.g;dr.append(g);continue}
@@ -2541,8 +2544,7 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
       b.onclick=()=>{close();if(it.m){const x=mb("notes");if(x)x.click();return}
         const t=mb("tasks");if(t&&document.getElementById("mod-tasks").hidden)t.click();const x=vb(it.v);if(x)x.click()};
       dr.append(b)}
-    const sp=document.createElement("div");sp.className="pm-sp";dr.append(sp);
-    const c=document.createElement("button");c.type="button";c.className="btn pm-close";c.textContent="Close";c.onclick=close;dr.append(c)}
+  }
   function open(){build();dr.classList.add("open");veil.classList.add("open");dr.setAttribute("aria-hidden","false");btn.setAttribute("aria-expanded","true");const f=dr.querySelector('.pm-it[aria-current="true"]')||dr.querySelector(".pm-it");if(f)f.focus()}
   function close(){dr.classList.remove("open");veil.classList.remove("open");dr.setAttribute("aria-hidden","true");btn.setAttribute("aria-expanded","false")}
   /* the header says where you are, since the tabs are in the menu on phones */
@@ -2560,7 +2562,7 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v36";let shown=false,snooze=0;
+(function(){const MINE="platypus-v37";let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
