@@ -549,6 +549,16 @@ body.view-needs #sprintbar{display:none}
 @media (max-width:600px){.nd-row{flex-wrap:wrap}.nd-proj{flex:1 1 100%;padding-left:48px;white-space:normal;box-sizing:border-box;min-width:0}.seg button{padding:6px 10px}}
 .card .c-meta .c-key{margin-left:auto}
 
+
+/* ---- ink sketches (G19) ---- */
+#n-body img.ink{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer;background:#fff}
+.ink-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.ink-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:2px solid var(--fg);background:var(--card)}
+.ink-bar .on{background:var(--fg);color:var(--bg)}
+.ink-sp{flex:1}
+.ink-wrap{flex:1;overflow:auto;padding:12px;display:flex;justify-content:center;align-items:flex-start}
+.ink-cv{background:#fff;border:1px solid #000;touch-action:none;display:block}
+body.ink-open{overflow:hidden}
 /* ---- e-ink mode (G19): black on white, no motion, no shadows, bigger targets, fewer screen refreshes ---- */
 :root[data-eink][data-eink]{--bg:#FFFFFF;--cell:#FFFFFF;--col:#FFFFFF;--card:#FFFFFF;--fg:#000000;--muted:#000000;--line:#000000;--accent:#000000;--accent-fg:#FFFFFF;--teal:#000000;--mine:#000000;--ai:#000000;color-scheme:light}
 :root[data-eink] *,:root[data-eink] *::before,:root[data-eink] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important;box-shadow:none!important;text-shadow:none!important}
@@ -1557,10 +1567,16 @@ const who=x=>x==="claude"?"Claude":"you";
 function remember(){store.set("nPrj",curPrj);store.set("nNb",curNb);store.set("nSec",curSec);store.set("nPage",curPage)}
 
 /* ---------- sanitising (page HTML is shown as formatting, never run) ---------- */
-const PUR={ALLOWED_TAGS:["p","br","div","h1","h2","h3","h4","ul","ol","li","b","strong","i","em","u","s","a","table","thead","tbody","tr","th","td","blockquote","hr","code","pre","mark","span","font"],ALLOWED_ATTR:["href","color","colspan","rowspan","data-todo","data-done","data-plain"],ALLOW_DATA_ATTR:false};
+const PUR={ALLOWED_TAGS:["p","br","div","h1","h2","h3","h4","ul","ol","li","b","strong","i","em","u","s","a","table","thead","tbody","tr","th","td","blockquote","hr","code","pre","mark","span","font","img"],ALLOWED_ATTR:["href","color","colspan","rowspan","data-todo","data-done","data-plain","src","alt","class","data-ink"],ALLOW_DATA_ATTR:false};
 const canFormat=()=>!!(window.DOMPurify&&DOMPurify.sanitize);
 function clean(html){
-  if(canFormat())return DOMPurify.sanitize(String(html||""),PUR);
+  if(canFormat()){
+    const out=DOMPurify.sanitize(String(html||""),PUR);if(!/<img|class=|data-ink|src=/i.test(out))return out;
+    /* only our own ink sketches may be pictures: an SVG drawn by Platypus, nothing fetched from elsewhere */
+    const t=new DOMParser().parseFromString("<body>"+out,"text/html").body; /* inert: no picture is fetched */
+    t.querySelectorAll("img").forEach(n=>{if(!(n.className==="ink"&&/^data:image\/svg\+xml;base64,[A-Za-z0-9+\/=]+$/.test(n.getAttribute("src")||"")))n.remove()});
+    t.querySelectorAll("[class],[data-ink],[src],[alt]").forEach(n=>{if(n.tagName!=="IMG")["class","data-ink","src","alt"].forEach(a=>n.removeAttribute(a))});
+    return t.innerHTML}
   const t=new DOMParser().parseFromString(String(html||""),"text/html").body.textContent||"";
   const d=mk("div");t.split("\n").forEach(l=>{const p=mk("p",null,l);d.append(p)});return d.innerHTML;
 }
@@ -1725,6 +1741,7 @@ const TB=[
   {t:"☑ Tick boxes",ic:"m3 17 2 2 4-4m-6-8 2 2 4-4M13 6h8M13 12h8M13 18h8",title:"Tick box list",f:todo},
   0,
   {t:"Table",title:"Insert a table",ic:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 3v18M3 9h18M3 15h18",f:insertTable},
+  {t:"Ink",title:"Draw with the pen (ink sketch)",ic:"M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.586 7.586M11 11a2 2 0 1 0 0-.01",f:()=>inkOpen(null)},
   {t:"+ Row",tbl:1,f:addRow},
   {t:"+ Column",tbl:1,f:addCol},
   {t:"− Row",tbl:1,f:delRow,title:"Delete this row"},
@@ -1735,6 +1752,82 @@ const TB=[
 ];
 function swIc(on){return '<svg viewBox="0 0 34 20" width="30" height="18" aria-hidden="true"><rect x="1" y="1" width="32" height="18" rx="9" fill="'+(on?"currentColor":"none")+'" stroke="currentColor" stroke-width="2"/><circle cx="'+(on?24:10)+'" cy="10" r="5.5" fill="'+(on?"#fff":"currentColor")+'"/></svg>'}
 function svgIc(d){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'}
+/* ---------- ink sketches (G19, 29-Dec): draw with a pen inside a notes page ----------
+   A sketch is an <img class="ink"> whose picture is an SVG made from its strokes; the strokes ride along
+   in data-ink so the sketch can be opened and changed again. Works with any pen, mouse or finger.
+   In the Android app on a BOOX, the BOOX pen draws the ink itself (no lag) and hands each stroke back. */
+const INK_W=1000;
+function inkSvg(d){const h=d.h||600;let p="";
+  for(const s of d.s){if(!s.p.length)continue;const w=(s.w||3)*(0.6+0.8*(s.p.reduce((a,q)=>a+(q[2]||50),0)/s.p.length/100));
+    p+='<path d="M'+s.p.map(q=>q[0]+" "+q[1]).join("L")+(s.p.length===1?"l.1 0":"")+'" stroke-width="'+w.toFixed(1)+'"/>'}
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+INK_W+' '+h+'" width="'+INK_W+'" height="'+h+'"><rect width="100%" height="100%" fill="#fff"/><g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">'+p+'</g></svg>'}
+const inkSrc=d=>"data:image/svg+xml;base64,"+btoa(inkSvg(d));
+const inkPack=d=>JSON.stringify({h:d.h,s:d.s.map(s=>({w:s.w,p:s.p.map(q=>q.map(Math.round))}))});
+function inkRead(img){try{const d=JSON.parse(img.getAttribute("data-ink")||"");if(d&&Array.isArray(d.s))return{h:d.h||600,s:d.s}}catch(e){}return{h:600,s:[]}}
+let ink=null;
+function inkOpen(img){if(!body.isContentEditable)return;
+  let range=null;const sel=getSelection();if(!img&&sel.rangeCount&&body.contains(sel.anchorNode))range=sel.getRangeAt(0).cloneRange();
+  const d=img?inkRead(img):{h:600,s:[]};
+  const ov=mk("div","ink-ov");ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Ink sketch");
+  const bar=mk("div","ink-bar");const cv=mk("canvas","ink-cv");const wrap=mk("div","ink-wrap");wrap.append(cv);
+  const btn=(t,f,cls)=>{const b=mk("button","btn small"+(cls?" "+cls:""),t);b.type="button";b.onclick=f;bar.append(b);return b};
+  ink={img,range,d,ov,cv,wrap,tool:"pen",undo:[],penSeen:false,native:false};
+  const penB=btn("Pen",()=>setTool("pen"),"on"),erB=btn("Eraser",()=>setTool("eraser"));
+  btn("Undo",()=>{const u=ink.undo.pop();if(u){ink.d.s=u;draw();nRefresh()}});
+  btn("Clear",()=>{ink.undo.push(ink.d.s.slice());ink.d.s=[];draw();nRefresh()});
+  btn("More space",()=>{ink.d.h=Math.min(ink.d.h+400,4000);size();nRefresh()});
+  const sp=mk("span","ink-sp");bar.append(sp);
+  btn("Cancel",()=>inkClose(false));btn("Done",()=>inkClose(true),"primary");
+  function setTool(t){ink.tool=t;penB.classList.toggle("on",t==="pen");erB.classList.toggle("on",t==="eraser");if(ink.native)try{AND.penTool(t)}catch(e){}}
+  ov.append(bar,wrap);document.body.append(ov);document.body.classList.add("ink-open");
+  size();inkNative(true);
+  const pts=[];let cur=null;
+  const pos=e=>{const r=cv.getBoundingClientRect(),k=INK_W/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k,e.pressure&&e.pointerType!=="mouse"?e.pressure*100:50]};
+  cv.addEventListener("pointerdown",e=>{if(e.pointerType==="pen")ink.penSeen=true;
+    if(ink.native&&ink.tool==="pen"&&e.pointerType==="pen")return; /* the BOOX pen already drew it */
+    if(e.pointerType==="touch"&&ink.penSeen)return; /* palm resting on the screen */
+    e.preventDefault();cv.setPointerCapture(e.pointerId);
+    const er=ink.tool==="eraser"||(e.buttons&32)||e.button===5;
+    cur={er,p:[pos(e)]};if(er)eraseAt(cur.p[0]);});
+  cv.addEventListener("pointermove",e=>{if(!cur)return;e.preventDefault();
+    const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    for(const v of evs){const q=pos(v);if(cur.er)eraseAt(q);else{const l=cur.p[cur.p.length-1];cur.p.push(q);seg(l,q)}}});
+  const up=()=>{if(!cur)return;if(!cur.er&&cur.p.length){ink.undo.push(ink.d.s.slice());ink.d.s=ink.d.s.concat([{w:3,p:cur.p}])}cur=null;if(ink.erased){ink.erased=false;draw()}};
+  cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+  cv.style.touchAction="none";
+}
+function size(){const {cv,wrap,d}=ink;const w=wrap.clientWidth||800;const css=Math.min(w,INK_W);
+  cv.style.width=css+"px";cv.style.height=(css*d.h/INK_W)+"px";const r=Math.min(2,devicePixelRatio||1);cv.width=Math.round(css*r);cv.height=Math.round(css*d.h/INK_W*r);draw()}
+function ctx(){const c=ink.cv.getContext("2d");const k=ink.cv.width/INK_W;c.setTransform(k,0,0,k,0,0);c.lineCap="round";c.lineJoin="round";c.strokeStyle="#000";return c}
+function draw(){const c=ctx();c.fillStyle="#fff";c.fillRect(0,0,INK_W,ink.d.h);
+  for(const s of ink.d.s){if(!s.p.length)continue;c.lineWidth=(s.w||3);c.beginPath();c.moveTo(s.p[0][0],s.p[0][1]);for(const q of s.p)c.lineTo(q[0],q[1]);if(s.p.length===1)c.lineTo(s.p[0][0]+.1,s.p[0][1]);c.stroke()}}
+function seg(a,b){const c=ctx();c.lineWidth=3*(0.6+0.8*(b[2]||50)/100);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+function eraseAt(q){const r=14;const keep=ink.d.s.filter(s=>!s.p.some(p=>Math.abs(p[0]-q[0])<r&&Math.abs(p[1]-q[1])<r));
+  if(keep.length!==ink.d.s.length){ink.undo.push(ink.d.s);ink.d.s=keep;ink.erased=true;draw()}}
+function nRefresh(){if(ink&&ink.native)try{AND.penRefresh()}catch(e){}}
+/* BOOX pen in the Android app: the firmware draws the ink over the canvas; strokes come back here in CSS pixels */
+function inkNative(on){if(!AND||!AND.penStart)return;
+  try{if(on){const r=ink.cv.getBoundingClientRect(),b=ink.ov.querySelector(".ink-bar").getBoundingClientRect();
+      ink.native=!!AND.penStart(JSON.stringify({l:r.left,t:Math.max(r.top,b.bottom),r:r.right,b:Math.min(r.bottom,innerHeight),w:3}))}
+    else{AND.penStop();ink.native=false}}catch(e){ink.native=false}}
+window.onBooxStroke=json=>{if(!ink)return;let pts;try{pts=JSON.parse(json)}catch(e){return}
+  const r=ink.cv.getBoundingClientRect(),k=INK_W/r.width;const p=pts.map(q=>[(q[0]-r.left)*k,(q[1]-r.top)*k,q[2]]).filter(q=>q[1]>=0&&q[1]<=ink.d.h);
+  if(!p.length)return;ink.undo.push(ink.d.s.slice());ink.d.s=ink.d.s.concat([{w:3,p}]);draw()};
+window.onBooxPenOff=()=>{if(ink)ink.native=false};
+window.onBooxErase=json=>{if(!ink)return;let pts;try{pts=JSON.parse(json)}catch(e){return}
+  const r=ink.cv.getBoundingClientRect(),k=INK_W/r.width;for(const q of pts)eraseAt([(q[0]-r.left)*k,(q[1]-r.top)*k]);draw();nRefresh()};
+function inkClose(save){if(!ink)return;const o=ink;inkNative(false);ink=null;o.ov.remove();document.body.classList.remove("ink-open");
+  if(!save)return;
+  if(!o.d.s.length){if(o.img){o.img.remove();changed()}return}
+  /* keep only the space that was written on, so the sketch sits snugly under the text above it */
+  {let m=0;for(const st of o.d.s)for(const q of st.p)m=Math.max(m,q[1]);o.d.h=Math.max(120,Math.min(o.d.h,Math.ceil(m+40)))}
+  const html='<img class="ink" alt="Ink sketch" src="'+inkSrc(o.d)+'" data-ink="'+inkPack(o.d).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">';
+  if(o.img){const t=mk("div");t.innerHTML=html;o.img.replaceWith(t.firstChild)}
+  else{body.focus();if(o.range){const s=getSelection();s.removeAllRanges();s.addRange(o.range)}
+    if(!document.execCommand("insertHTML",false,"<p>"+html+"</p><p><br></p>"))body.insertAdjacentHTML("beforeend","<p>"+html+"</p>")}
+  changed()}
+body.addEventListener("click",e=>{const im=e.target.closest&&e.target.closest("img.ink");if(im&&body.isContentEditable){e.preventDefault();inkOpen(im)}});
+addEventListener("resize",()=>{if(ink){size();inkNative(false);inkNative(true)}});
 const tb=$n("n-tb");
 TB.forEach(b=>{
   if(!b){tb.append(mk("span","n-sep"));return}

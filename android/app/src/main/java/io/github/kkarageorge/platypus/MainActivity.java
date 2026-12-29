@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
   private WebView web;
   private String pendingTitle, pendingPage;
   private PermissionRequest pendingWebMic;
+  private BooxPen pen; // BOOX tablets only
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle b) {
@@ -106,6 +107,7 @@ public class MainActivity extends Activity {
 
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
+  @Override protected void onPause() { if (pen != null) pen.stop(); web.evaluateJavascript("window.onBooxPenOff&&window.onBooxPenOff()", null); super.onPause(); }
   @Override protected void onDestroy() { RecorderService.onStopped = null; RecorderService.onTranscript = null; super.onDestroy(); }
 
   private void startRec(String title) { startRec(title, null); }
@@ -151,6 +153,16 @@ public class MainActivity extends Activity {
       try { JSONObject o = new JSONObject(json); runOnUiThread(() -> startRec(o.optString("title", "Meeting"), o.optString("page", ""))); return true; }
       catch (Exception e) { return false; }
     }
+    /** BOOX pen over the page's Ink box. False on other devices, or if the BOOX pen layer can't start. */
+    @JavascriptInterface public boolean penStart(String json) {
+      if (!BooxPen.isBoox()) return false;
+      java.util.concurrent.FutureTask<Boolean> t = new java.util.concurrent.FutureTask<>(() -> { if (pen == null) pen = new BooxPen(web); return pen.start(json); });
+      runOnUiThread(t);
+      try { return t.get(3, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception e) { return false; }
+    }
+    @JavascriptInterface public void penStop() { runOnUiThread(() -> { if (pen != null) pen.stop(); }); }
+    @JavascriptInterface public void penRefresh() { runOnUiThread(() -> { if (pen != null) pen.refresh(); }); }
+    @JavascriptInterface public void penTool(String t) { runOnUiThread(() -> { if (pen != null) pen.tool(t); }); }
     @JavascriptInterface public String takeTranscripts() { return RecorderService.pending(MainActivity.this); }
     @JavascriptInterface public void doneTranscript(String id) { RecorderService.taken(MainActivity.this, id); }
     @JavascriptInterface public String version() {

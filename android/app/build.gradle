@@ -21,5 +21,11 @@ android {
     }
   }
   buildTypes { release { minifyEnabled false; if (ks) signingConfig signingConfigs.release } }
+  packaging { jniLibs { pickFirsts += ['lib/*/libc++_shared.so'] } } // two of BOOX's libraries both carry this file
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+  implementation 'com.onyx.android.sdk:onyxsdk-pen:1.4.11'
+  implementation 'com.onyx.android.sdk:onyxsdk-device:1.1.11'
+  implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:4.3'
 }
