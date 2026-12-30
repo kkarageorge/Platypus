@@ -593,6 +593,7 @@ body.view-needs #sprintbar{display:none}
   #pm-drawer .pm-x svg{width:26px;height:26px}
   #pm-drawer .pm-upd{border-top:1px solid var(--line);padding-top:4px}
   #pm-drawer .pm-upd svg{width:22px;height:22px;flex:0 0 auto}
+  #pl-acct{display:none!important}
   #pm-drawer .pm-ver{margin:0;padding:0 18px 4px 50px;font-size:13px;color:var(--muted,#616161)}
 }
 :root[data-eink] #pm-btn{color:#000}
@@ -2566,7 +2567,9 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
     ub.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
     ub.append(document.createTextNode("Check for updates"));
     const st=document.createElement("p");st.className="pm-ver";st.id="pm-upd-st";st.setAttribute("aria-live","polite");st.textContent=verText();
-    ub.onclick=checkUpdates;up.append(ub,st);dr.append(up)}
+    ub.onclick=checkUpdates;up.append(ub,st);
+    const acct=document.getElementById("pl-acct");if(acct){const so=document.createElement("button");so.type="button";so.className="pm-it pm-out";so.textContent="Sign out";so.onclick=()=>{close();acct.click()};up.append(so)}
+    dr.append(up)}
   const AND=window.PlatypusAndroid||null;
   function verText(){let v="";try{if(AND&&AND.version)v="App version "+AND.version()}catch(e){}return v||"Platypus web app"}
   let upBusy=false;
@@ -2595,7 +2598,7 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v42";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v43";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
