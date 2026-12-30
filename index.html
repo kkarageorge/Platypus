@@ -936,7 +936,7 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 /* ---- header ---- */
 function renderHeader(){
   const ps=$("proj");ps.textContent="";
-  const list=projects.length?[...projects].sort((a,b)=>(a.order||0)-(b.order||0)||(a.name||"").localeCompare(b.name||"")):[cur()];
+  const list=projects.length?[...projects].sort((a,b)=>tierOf(a)-tierOf(b)||(a.order||0)-(b.order||0)||(a.name||"").localeCompare(b.name||"")):[cur()];
   for(const p of list){const o=el("option",null,p.name||p.id);o.value=p.id;ps.append(o)}
   ps.value=cur().id;
   document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
@@ -1101,8 +1101,9 @@ function renderNeeds(){
   if(un.length){const box=el("details","nd-group nd-un");const su=el("summary");su.append(el("strong",null,"In For KK Review with no Now box"),el("span","nd-n",un.length+" to sort"));box.append(su);
     un.sort(byKey).forEach(t=>box.append(needRow(t)));wrap.append(box)}
 }
-/* KK 30-Dec: Laing O'Rourke and Petrelis are work and come first, Finances + Life Admin third, Ad Revenue and TCG are hobbies and come last. */
-function tierOf(p){const n=((p&&(p.id+" "+(p.name||"")))||"").toLowerCase();if(/petrelis|laing|lor\b/.test(n))return 0;if(/personal.?finance|life admin|finances/.test(n))return 1;if(/ad.?revenue|tcg|ebay|pokemon/.test(n))return 3;return 2}
+/* KK 30-Dec: Laing O'Rourke and Petrelis are work and come first, Finances + Life Admin next, then the hobbies Ad Revenue and TCG;
+   any project he hasn't ranked (Blunt Remedy, PMO, new ones) comes after those. Used by the project list and Needs you. */
+function tierOf(p){const n=((p&&(p.id+" "+(p.name||"")))||"").toLowerCase();if(/petrelis|laing|lor\b/.test(n))return 0;if(/personal.?finance|life admin|finances/.test(n))return 1;if(/ad.?revenue|tcg|ebay|pokemon/.test(n))return 2;return 3}
 const grpTier=arr=>Math.min(...arr.map(t=>tierOf(projById(projOf(t)))));
 const byKey=(a,b)=>(projById(projOf(a)).key||"").localeCompare(projById(projOf(b)).key||"")||(Number(a.key)||0)-(Number(b.key)||0);
 function renderCell(board,c,ln){
@@ -2574,7 +2575,7 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v40";let shown=false,snooze=0;
+(function(){const MINE="platypus-v41";let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
