@@ -196,6 +196,8 @@ public class MainActivity extends Activity {
     }
     @JavascriptInterface public String takeTranscripts() { if (!onPlatypus) return "[]"; return RecorderService.pending(MainActivity.this); }
     @JavascriptInterface public void doneTranscript(String id) { RecorderService.taken(MainActivity.this, id); }
+    @JavascriptInterface public void checkUpdate() { runOnUiThread(() -> Updater.check(MainActivity.this, true,
+        st -> { if (web != null) web.evaluateJavascript("window.onPlatypusUpdate&&window.onPlatypusUpdate(" + JSONObject.quote(st) + ")", null); })); }
     @JavascriptInterface public String version() {
       try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()); } catch (Exception e) { return "?"; }
     }

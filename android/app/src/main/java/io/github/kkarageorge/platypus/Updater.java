@@ -27,10 +27,14 @@ class Updater {
 
   static long lastCheck = 0;
   /** Checks when the app opens, and again when it comes back to the front (at most every 30 minutes). */
-  static void check(Activity a) {
+  static void check(Activity a) { check(a, false, null); }
+  /** manual = the menu's "Check for updates" button: no 30-minute wait, and the result goes back to the page
+   *  ("newer" = the update prompt is showing, "current", "busy" = a recording is running, "error"). */
+  static void check(Activity a, boolean manual, java.util.function.Consumer<String> done) {
     long now = System.currentTimeMillis();
-    if (now - lastCheck < 30 * 60 * 1000L) return;
+    if (!manual && now - lastCheck < 30 * 60 * 1000L) return;
     lastCheck = now;
+    final java.util.function.Consumer<String> tell = st -> { if (done != null) a.runOnUiThread(() -> done.accept(st)); };
     new Thread(() -> {
       try {
         JSONObject r = new JSONObject(new String(get(RELEASE), "UTF-8"));
@@ -43,16 +47,17 @@ class Updater {
           if (o.optString("name").endsWith(".apk")) apk = o.optString("browser_download_url");
         }
         long mine = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).getLongVersionCode();
-        if (latest <= mine || apk == null) return;
+        if (latest <= mine || apk == null) { tell.accept("current"); return; }
         final String url = apk; final long v = latest;
         a.runOnUiThread(() -> {
-          if (a.isFinishing() || RecorderService.running || RecorderService.transcribing) return; // never interrupt a recording or its transcript
+          if (a.isFinishing() || RecorderService.running || RecorderService.transcribing) { tell.accept("busy"); return; } // never interrupt a recording or its transcript
+          tell.accept("newer");
           new AlertDialog.Builder(a).setTitle("Update Platypus?")
               .setMessage("A newer version of the Platypus app is ready (version " + v + "). It takes a few seconds.")
               .setPositiveButton("Update", (d, w) -> install(a, url))
               .setNegativeButton("Later", null).show();
         });
-      } catch (Exception ignored) { }
+      } catch (Exception e) { tell.accept("error"); }
     }).start();
   }
 
