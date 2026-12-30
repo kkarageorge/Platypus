@@ -1089,16 +1089,21 @@ function renderNeeds(){
   head.append(el("span","hint","Across every project. A card shows here when its Now box says it waits on you."));wrap.append(head);
   const groups=new Map(),loose=[];
   for(const t of list){if(t.group){if(!groups.has(t.group))groups.set(t.group,[]);groups.get(t.group).push(t)}else loose.push(t)}
-  for(const [g,arr] of [...groups.entries()].sort((a,b)=>b[1].length-a[1].length)){
+  const byP=new Map();for(const t of loose){const k=projOf(t);if(!byP.has(k))byP.set(k,[]);byP.get(k).push(t)}
+  const order=[...projects].sort((a,b)=>tierOf(a)-tierOf(b)||(a.order||0)-(b.order||0));
+  const sec=p=>{const arr=byP.get(p.id);if(!arr)return;const s=el("section","nd-sec");s.append(el("h3",null,(p.name||p.id)+" · "+arr.length));arr.sort(byKey).forEach(t=>s.append(needRow(t)));wrap.append(s)};
+  order.filter(p=>tierOf(p)===0).forEach(sec); // work first (KK 30-Dec)
+  for(const [g,arr] of [...groups.entries()].sort((a,b)=>grpTier(a[1])-grpTier(b[1])||b[1].length-a[1].length)){
     const box=el("details","nd-group");const su=el("summary");su.append(el("strong",null,g),el("span","nd-n",arr.length+" to decide together"));box.append(su);
     arr.sort(byKey).forEach(t=>box.append(needRow(t)));wrap.append(box)}
-  const byP=new Map();for(const t of loose){const k=projOf(t);if(!byP.has(k))byP.set(k,[]);byP.get(k).push(t)}
-  const order=[...projects].sort((a,b)=>(a.order||0)-(b.order||0));
-  for(const p of order){const arr=byP.get(p.id);if(!arr)continue;const sec=el("section","nd-sec");sec.append(el("h3",null,(p.name||p.id)+" · "+arr.length));arr.sort(byKey).forEach(t=>sec.append(needRow(t)));wrap.append(sec)}
+  order.filter(p=>tierOf(p)>0).forEach(sec);
   const un=unsortedList();
   if(un.length){const box=el("details","nd-group nd-un");const su=el("summary");su.append(el("strong",null,"In For KK Review with no Now box"),el("span","nd-n",un.length+" to sort"));box.append(su);
     un.sort(byKey).forEach(t=>box.append(needRow(t)));wrap.append(box)}
 }
+/* KK 30-Dec: Laing O'Rourke and Petrelis are work and come first, Finances + Life Admin third, Ad Revenue and TCG are hobbies and come last. */
+function tierOf(p){const n=((p&&(p.id+" "+(p.name||"")))||"").toLowerCase();if(/petrelis|laing|lor\b/.test(n))return 0;if(/personal.?finance|life admin|finances/.test(n))return 1;if(/ad.?revenue|tcg|ebay|pokemon/.test(n))return 3;return 2}
+const grpTier=arr=>Math.min(...arr.map(t=>tierOf(projById(projOf(t)))));
 const byKey=(a,b)=>(projById(projOf(a)).key||"").localeCompare(projById(projOf(b)).key||"")||(Number(a.key)||0)-(Number(b.key)||0);
 function renderCell(board,c,ln){
   const col=el("section","col");col.dataset.s=c.s;
@@ -2569,7 +2574,7 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v39";let shown=false,snooze=0;
+(function(){const MINE="platypus-v40";let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
