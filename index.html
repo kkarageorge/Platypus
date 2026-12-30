@@ -591,6 +591,9 @@ body.view-needs #sprintbar{display:none}
   #pm-drawer .pm-head{padding-left:10px;gap:8px}
   #pm-drawer .pm-x{display:flex;flex:0 0 auto;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:8px;background:none;color:var(--fg);cursor:pointer}
   #pm-drawer .pm-x svg{width:26px;height:26px}
+  #pm-drawer .pm-upd{border-top:1px solid var(--line);padding-top:4px}
+  #pm-drawer .pm-upd svg{width:22px;height:22px;flex:0 0 auto}
+  #pm-drawer .pm-ver{margin:0;padding:0 18px 4px 50px;font-size:13px;color:var(--muted,#616161)}
 }
 :root[data-eink] #pm-btn{color:#000}
 :root[data-eink] #pm-drawer{transition:none;box-shadow:none;border-right:2px solid #000}
@@ -2557,7 +2560,24 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
       b.onclick=()=>{close();if(it.m){const x=mb("notes");if(x)x.click();return}
         const t=mb("tasks");if(t&&document.getElementById("mod-tasks").hidden)t.click();const x=vb(it.v);if(x)x.click()};
       dr.append(b)}
-  }
+    const sp=document.createElement("div");sp.className="pm-sp";dr.append(sp);
+    const up=document.createElement("div");up.className="pm-upd";
+    const ub=document.createElement("button");ub.type="button";ub.className="pm-it";ub.id="pm-upd-btn";
+    ub.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+    ub.append(document.createTextNode("Check for updates"));
+    const st=document.createElement("p");st.className="pm-ver";st.id="pm-upd-st";st.setAttribute("aria-live","polite");st.textContent=verText();
+    ub.onclick=checkUpdates;up.append(ub,st);dr.append(up)}
+  const AND=window.PlatypusAndroid||null;
+  function verText(){let v="";try{if(AND&&AND.version)v="App version "+AND.version()}catch(e){}return v||"Platypus web app"}
+  let upBusy=false;
+  async function checkUpdates(){if(upBusy)return;upBusy=true;const st=document.getElementById("pm-upd-st"),say=t=>{if(st)st.textContent=t};say("Checking…");
+    try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);
+      if(m&&window.PLATYPUS_V&&m[1]!==window.PLATYPUS_V){say("Updating…");try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload();return}}
+    catch(e){upBusy=false;say("Couldn't check. Try again.");return}
+    if(AND&&AND.checkUpdate){window.onPlatypusUpdate=s=>{upBusy=false;
+        if(s==="newer"){say("Update found");close()}else if(s==="busy")say("Finish the recording, then check again");else if(s==="error")say("Couldn't check. Try again.");else say("You're up to date · "+verText())};
+      AND.checkUpdate();setTimeout(()=>{if(upBusy){upBusy=false;say("Couldn't check. Try again.")}},20000);return}
+    upBusy=false;say("You're up to date · "+verText())}
   function open(){build();dr.classList.add("open");veil.classList.add("open");dr.setAttribute("aria-hidden","false");btn.setAttribute("aria-expanded","true");const f=dr.querySelector('.pm-it[aria-current="true"]')||dr.querySelector(".pm-it");if(f)f.focus()}
   function close(){dr.classList.remove("open");veil.classList.remove("open");dr.setAttribute("aria-hidden","true");btn.setAttribute("aria-expanded","false")}
   /* the header says where you are, since the tabs are in the menu on phones */
@@ -2575,7 +2595,7 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v41";let shown=false,snooze=0;
+(function(){const MINE="platypus-v42";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
