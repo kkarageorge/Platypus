@@ -150,7 +150,8 @@ public class RecorderService extends Service {
       return;
     }
     stopForeground(STOP_FOREGROUND_REMOVE);
-    done(problem != null ? problem : "Saved to Downloads > Platypus (" + mins + " min)", fileName);
+    // Android 12 and older (e.g. KK's BOOX) can't turn a recording into text on the device, so say so plainly
+    done(problem != null ? problem : "Recording saved to Downloads > Platypus (" + Math.max(1, mins) + " min). No transcript: that needs Android 13 or later, and this device has Android " + android.os.Build.VERSION.RELEASE + ".", fileName);
     stopSelf();
   }
 

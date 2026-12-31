@@ -462,6 +462,9 @@ mark{background:#FFEB9C;color:#242424;border-radius:2px}
   .n-tb::-webkit-scrollbar{display:none}
 }
 #tools-tg,#n-pages-btn,#n-page-more .ico{display:none}
+/* 31-Dec KK: a button to hide the pages column and give the page the full width */
+@media (min-width:901px){.n-grid.has-page #n-pages-btn{display:inline-flex;flex:0 0 auto;padding:4px 8px;font-size:14px}
+  .n-grid.wide{grid-template-columns:minmax(0,1fr)}.n-grid.wide #n-tree{display:none}}
 @media (max-width:600px){
   body{padding:10px 10px 0!important}
   #orgbar{gap:8px 12px;margin-bottom:10px;padding-bottom:8px;flex-wrap:nowrap}
@@ -607,7 +610,7 @@ body.view-needs #sprintbar{display:none}
 :root[data-eink] #pm-drawer{transition:none;box-shadow:none;border-right:2px solid #000}
 :root[data-eink] #pm-veil{background:transparent}
 /* ---- ink sketches (G19) ---- */
-#n-body img.ink{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer;background:#fff}
+#n-body img.ink{box-sizing:border-box;display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer;background:#fff}
 .ink-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 .ink-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:2px solid var(--fg);background:var(--card)}
 .ink-bar .on{background:var(--fg);color:var(--bg)}
@@ -1948,13 +1951,13 @@ function inkOpen(img){if(!body.isContentEditable)return;
     const er=ink.tool==="eraser"||(e.buttons&32)||e.button===5;
     cur={er,p:[pos(e)]};if(er)eraseAt(cur.p[0]);});
   cv.addEventListener("pointermove",e=>{if(!cur)return;e.preventDefault();
-    const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
     for(const v of evs){const q=pos(v);if(cur.er)eraseAt(q);else{const l=cur.p[cur.p.length-1];cur.p.push(q);seg(l,q)}}});
   const up=()=>{if(!cur)return;if(!cur.er&&cur.p.length){ink.undo.push(ink.d.s.slice());ink.d.s=ink.d.s.concat([{w:3,p:cur.p}])}cur=null;if(ink.erased){ink.erased=false;draw()}};
   cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
   cv.style.touchAction="none";
 }
-function size(){const {cv,wrap,d}=ink;const w=wrap.clientWidth||800;const css=Math.min(w,INK_W);
+function size(){const {cv,wrap,d}=ink;const w=(wrap.clientWidth||800)-24;const css=Math.min(w,INK_W);
   cv.style.width=css+"px";cv.style.height=(css*d.h/INK_W)+"px";const r=Math.min(2,devicePixelRatio||1);cv.width=Math.round(css*r);cv.height=Math.round(css*d.h/INK_W*r);draw()}
 function ctx(){const c=ink.cv.getContext("2d");const k=ink.cv.width/INK_W;c.setTransform(k,0,0,k,0,0);c.lineCap="round";c.lineJoin="round";c.strokeStyle="#000";return c}
 function draw(){const c=ctx();c.fillStyle="#fff";c.fillRect(0,0,INK_W,ink.d.h);
@@ -1986,6 +1989,54 @@ function inkClose(save){if(!ink)return;const o=ink;inkNative(false);ink=null;o.o
   changed()}
 body.addEventListener("click",e=>{const im=e.target.closest&&e.target.closest("img.ink");if(im&&body.isContentEditable){e.preventDefault();inkOpen(im)}});
 addEventListener("resize",()=>{if(ink){size();inkNative(false);inkNative(true)}});
+/* 31-Dec KK (BOOX): "i want to be able to write on the page" without the Ink button.
+   Putting the pen down on the page writes straight onto it; when the pen rests for a moment the writing
+   is kept as an ink sketch under the line it started on. Fingers still scroll and type as before. */
+let pg=null;
+function pgBlock(x,y){let r=null;try{r=document.caretRangeFromPoint?document.caretRangeFromPoint(x,y):null}catch(e){}
+  let n=r&&r.startContainer;if(!n||!body.contains(n)){const kids=[...body.children];n=kids.filter(k=>k.getBoundingClientRect().top<=y).pop()||null}
+  while(n&&n.parentNode!==body)n=n.parentNode;return n&&n.parentNode===body?n:null}
+function pgStart(e){
+  const br=body.getBoundingClientRect(),top=Math.max(br.top,0),bot=innerHeight;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur(); /* no keyboard while writing */
+  const cv=mk("canvas","pg-cv");cv.style.cssText="position:fixed;z-index:55;touch-action:none;left:"+br.left+"px;top:"+top+"px;width:"+br.width+"px;height:"+(bot-top)+"px";
+  const r=Math.min(2,devicePixelRatio||1);cv.width=Math.round(br.width*r);cv.height=Math.round((bot-top)*r);
+  document.body.append(cv);
+  pg={cv,r,left:br.left,top,blk:pgBlock(e.clientX,e.clientY),s:[],cur:null,t:0,native:false};
+  const c=cv.getContext("2d");c.setTransform(r,0,0,r,0,0);c.lineCap="round";c.lineJoin="round";c.strokeStyle="#000";pg.c=c;
+  cv.addEventListener("pointerdown",pgDown);cv.addEventListener("pointermove",pgMove);cv.addEventListener("pointerup",pgUp);cv.addEventListener("pointercancel",pgUp);
+  if(AND&&AND.penStart)try{pg.native=!!AND.penStart(JSON.stringify({l:br.left,t:top,r:br.right,b:bot,w:3}))}catch(x){pg.native=false}
+  pgDown(e);
+}
+function pgPt(e){return[e.clientX,e.clientY,e.pressure&&e.pointerType!=="mouse"?e.pressure*100:50]}
+function pgDown(e){if(!pg)return;clearTimeout(pg.t);
+  if(e.pointerType!=="pen"){pgEnd();return} /* a finger or mouse ends the writing */
+  e.preventDefault();e.stopPropagation();try{pg.cv.setPointerCapture(e.pointerId)}catch(x){}
+  const er=(e.buttons&32)||e.button===5;pg.cur={er,p:[pgPt(e)]};if(er)pgErase(pg.cur.p[0])}
+function pgMove(e){if(!pg||!pg.cur)return;e.preventDefault();
+  const ce=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const v of (ce.length?ce:[e])){const q=pgPt(v);
+    if(pg.cur.er){pgErase(q);continue}const l=pg.cur.p[pg.cur.p.length-1];pg.cur.p.push(q);
+    if(!pg.native){const c=pg.c;c.lineWidth=2.4*(0.6+0.8*q[2]/100);c.beginPath();c.moveTo(l[0]-pg.left,l[1]-pg.top);c.lineTo(q[0]-pg.left,q[1]-pg.top);c.stroke()}}}
+function pgUp(){if(!pg)return;if(pg.cur&&!pg.cur.er&&pg.cur.p.length&&!pg.native)pg.s.push(pg.cur.p);pg.cur=null;pgIdle()}
+function pgIdle(){clearTimeout(pg.t);pg.t=setTimeout(pgEnd,2500)}
+function pgErase(q){const k=pg.s.length;pg.s=pg.s.filter(p=>!p.some(a=>Math.abs(a[0]-q[0])<12&&Math.abs(a[1]-q[1])<12));if(pg.s.length!==k)pgDraw()}
+function pgDraw(){const c=pg.c;c.clearRect(0,0,pg.cv.width,pg.cv.height);c.lineWidth=2.4;for(const p of pg.s){c.beginPath();c.moveTo(p[0][0]-pg.left,p[0][1]-pg.top);for(const q of p)c.lineTo(q[0]-pg.left,q[1]-pg.top);c.stroke()}}
+function pgEnd(){if(!pg)return;const o=pg;pg=null;clearTimeout(o.t);if(o.native)try{AND.penStop()}catch(x){}
+  o.cv.remove();if(!o.s.length)return;
+  let y0=1e9,y1=0;for(const p of o.s)for(const q of p){y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+  const k=INK_W/body.getBoundingClientRect().width,pad=16;
+  const d={h:Math.max(80,Math.ceil((y1-y0+2*pad)*k)),s:o.s.map(p=>({w:3,p:p.map(q=>[Math.round((q[0]-o.left)*k),Math.round((q[1]-y0+pad)*k),Math.round(q[2])])}))};
+  const im=mk("img","ink");im.alt="Ink sketch";im.src=inkSrc(d);im.setAttribute("data-ink",inkPack(d));
+  const para=mk("p");para.append(im);
+  if(o.blk&&o.blk.parentNode===body)o.blk.after(para);else body.append(para);
+  changed()}
+window.onBooxStroke=(f=>json=>{if(!pg)return f(json);let pts;try{pts=JSON.parse(json)}catch(e){return}
+  if(pts.length)pg.s.push(pts.map(q=>[q[0],q[1],q[2]||50]));pgDraw();pgIdle()})(window.onBooxStroke);
+window.onBooxErase=(f=>json=>{if(!pg)return f(json);let pts;try{pts=JSON.parse(json)}catch(e){return}for(const q of pts)pgErase(q);try{AND.penRefresh()}catch(x){}pgIdle()})(window.onBooxErase);
+body.addEventListener("pointerdown",e=>{if(e.pointerType!=="pen"||ink||pg||!body.isContentEditable)return;
+  if(e.target.closest&&e.target.closest("img.ink"))return; /* tapping a sketch opens it for editing */
+  e.preventDefault();pgStart(e)},true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pgEnd()});
 const tb=$n("n-tb");
 TB.forEach(b=>{
   if(!b){tb.append(mk("span","n-sep"));return}
@@ -2179,7 +2230,10 @@ function transcriptNodes(m,end){
 async function endMeeting(){
   const m=meet;if(!m)return;meet=null;const end=Date.now();clearInterval(m.timer);
   try{if(m.wl)m.wl.release()}catch(e){}
-  if(m.native){recApp("stop")}
+  if(m.native){recApp("stop");
+    /* 31-Dec (BOOX, Android 12): the app can only write a transcript on Android 13+, so say what happened on the page */
+    const av=+((navigator.userAgent.match(/Android (\d+)/)||[])[1]||0);
+    if(av&&av<13)setTimeout(()=>nStatus("Recording saved to Downloads > Platypus. No transcript or summary on this device: that needs Android 13 or later, and it has Android "+av+"."),1200)}
   mBtn.innerHTML=swIc(false)+"<span>Meeting mode</span>";mBtn.setAttribute("aria-pressed","false");mBtn.classList.remove("live");$n("n-mdot").hidden=true;
   $n("n-mstat").textContent="Finishing…";$n("n-mlive").textContent="";
   if(dictNs&&m.dictOn){try{await dictNs.stop()}catch(e){}}
@@ -2633,7 +2687,10 @@ setMod(mod,true);
 
 /* 15-Dec: Fold 8 cover screen. Filters fold away, the page list folds away while a page is open */
 (function(){const tg=document.getElementById("tools-tg"),hd=tg&&tg.closest("header");if(tg)tg.onclick=()=>{const on=!hd.classList.contains("show-tools");hd.classList.toggle("show-tools",on);tg.setAttribute("aria-expanded",on)};
-const pb=document.getElementById("n-pages-btn");if(pb)pb.onclick=()=>{const g=document.querySelector(".n-grid");g.classList.add("show-tree");scrollTo({top:0})};})();
+const pb=document.getElementById("n-pages-btn");if(pb){const g=document.querySelector(".n-grid"),mq=matchMedia("(max-width:900px)");
+  const lab=()=>{const w=!mq.matches;const hid=g.classList.contains("wide");pb.textContent=w?(hid?"\u203A Pages":"\u2039 Hide pages"):"\u2039 Pages";pb.title=w?(hid?"Show the pages column":"Hide the pages column and widen the page"):"Pages";pb.setAttribute("aria-label",pb.title)};
+  let wide=false;try{wide=localStorage.getItem("nWide")==="1"}catch(e){}g.classList.toggle("wide",wide);lab();mq.addEventListener("change",lab);
+  pb.onclick=()=>{if(mq.matches){g.classList.add("show-tree");scrollTo({top:0});return}g.classList.toggle("wide");try{localStorage.setItem("nWide",g.classList.contains("wide")?"1":"0")}catch(e){}lab()}};})();
 </script>
 
 <script>/* e-ink mode switch (G19) */
@@ -2812,7 +2869,7 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v51";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v52";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
