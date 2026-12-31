@@ -610,7 +610,10 @@ body.view-needs #sprintbar{display:none}
 :root[data-eink] #pm-drawer{transition:none;box-shadow:none;border-right:2px solid #000}
 :root[data-eink] #pm-veil{background:transparent}
 /* ---- ink sketches (G19) ---- */
-#n-body img.ink{box-sizing:border-box;display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer;background:#fff}
+#n-edwrap{position:relative}
+/* KK: scroll down with a finger into blank space to write; space with nothing on it goes away again */
+:root[data-eink] #n-body,.pen-seen #n-body{padding-bottom:85vh}#n-inklayer{z-index:2}#n-tb button[aria-pressed="true"][data-draw]{background:var(--fg);color:var(--bg)}#n-body.drawing{cursor:crosshair}
+#n-body img.ink{box-sizing:border-box;display:block;max-width:100%;height:auto;border:0;border-radius:6px;margin:6px 0;cursor:pointer;background:#fff}
 .ink-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 .ink-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:2px solid var(--fg);background:var(--card)}
 .ink-bar .on{background:var(--fg);color:var(--bg)}
@@ -1902,7 +1905,9 @@ const TB=[
   {t:"☑ Tick boxes",ic:"m3 17 2 2 4-4m-6-8 2 2 4-4M13 6h8M13 12h8M13 18h8",title:"Tick box list",f:todo},
   0,
   {t:"Table",title:"Insert a table",ic:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 3v18M3 9h18M3 15h18",f:insertTable},
-  {t:"Ink",title:"Draw with the pen (ink sketch)",ic:"M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.586 7.586M11 11a2 2 0 1 0 0-.01",f:()=>inkOpen(null)},
+  {t:"Draw",title:"Draw mode: the mouse draws on the page (the pen always does)",ic:"M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.586 7.586M11 11a2 2 0 1 0 0-.01",draw:"toggle",f:()=>setDraw(!drawOn)},
+  {t:"Eraser",title:"Eraser: the pen rubs out ink",draw:"erase",f:()=>{eraseOn=!eraseOn;setDraw(true)}},
+  {t:"Undo ink",title:"Undo the last ink change",draw:"undo",f:()=>inkUndoLast()},
   {t:"+ Row",tbl:1,f:addRow},
   {t:"+ Column",tbl:1,f:addCol},
   {t:"− Row",tbl:1,f:delRow,title:"Delete this row"},
@@ -1989,59 +1994,82 @@ function inkClose(save){if(!ink)return;const o=ink;inkNative(false);ink=null;o.o
   changed()}
 body.addEventListener("click",e=>{const im=e.target.closest&&e.target.closest("img.ink");if(im&&body.isContentEditable){e.preventDefault();inkOpen(im)}});
 addEventListener("resize",()=>{if(ink){size();inkNative(false);inkNative(true)}});
-/* 31-Dec KK (BOOX): "i want to be able to write on the page" without the Ink button.
-   Putting the pen down on the page writes straight onto it; when the pen rests for a moment the writing
-   is kept as an ink sketch under the line it started on. Fingers still scroll and type as before. */
-let pg=null;
-function pgBlock(x,y){let r=null;try{r=document.caretRangeFromPoint?document.caretRangeFromPoint(x,y):null}catch(e){}
-  let n=r&&r.startContainer;if(!n||!body.contains(n)){const kids=[...body.children];n=kids.filter(k=>k.getBoundingClientRect().top<=y).pop()||null}
-  while(n&&n.parentNode!==body)n=n.parentNode;return n&&n.parentNode===body?n:null}
+/* 1-Jan KK (BOOX): "work more like one note draw mode ... instead of it putting a box around it".
+   Ink is a free layer over the page (page field `ink`, kept apart from the text): the pen writes anywhere,
+   over or between lines, and it stays exactly there. Fingers scroll and type. The Draw button lets a mouse
+   or finger draw too; Eraser rubs out whole strokes; Undo takes back the last change. Coordinates are in
+   units of INK_W across the page width, so the ink scales with the page. Old boxed sketches still open. */
+let pageInk={s:[]},inkUndo=[],drawOn=false,eraseOn=false,pg=null,penAt=0;
+const inkL=document.createElementNS("http://www.w3.org/2000/svg","svg");inkL.id="n-inklayer";inkL.setAttribute("aria-hidden","true");
+body.after(inkL);
+function inkK(){return INK_W/(body.offsetWidth||1)}
+function inkLoad(p){pageInk=p&&p.ink&&Array.isArray(p.ink.s)?{s:p.ink.s.map(x=>({w:x.w||3,p:x.p}))}:{s:[]};inkUndo=[];inkRender()}
+function inkRender(){const k=inkK();let ymax=0,d="";
+  for(const st of pageInk.s){if(!st.p||!st.p.length)continue;for(const q of st.p)ymax=Math.max(ymax,q[1]);
+    const w=(st.w||3)*(0.6+0.8*(st.p.reduce((a,q)=>a+(q[2]||50),0)/st.p.length/100));
+    d+='<path d="M'+st.p.map(q=>q[0]+" "+q[1]).join("L")+(st.p.length===1?"l.1 0":"")+'" stroke-width="'+w.toFixed(1)+'"/>'}
+  const hPx=Math.ceil(ymax/k)+40;
+  body.style.minHeight=pageInk.s.length?hPx+"px":""; /* the blank space below (padding) follows the lowest writing */
+  inkL.style.cssText="position:absolute;pointer-events:none;left:"+body.offsetLeft+"px;top:"+body.offsetTop+"px;width:"+body.offsetWidth+"px;height:"+hPx+"px;overflow:visible";
+  inkL.setAttribute("viewBox","0 0 "+INK_W+" "+Math.ceil(hPx*k));
+  inkL.innerHTML='<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">'+d+'</g>'}
+addEventListener("resize",()=>requestAnimationFrame(inkRender));
+new ResizeObserver(()=>inkRender()).observe(body);
+function inkSave(){inkUndo.push(JSON.stringify(pageInk.s));if(inkUndo.length>50)inkUndo.shift();changed()}
+function toPage(cx,cy,pr){const r=body.getBoundingClientRect(),k=INK_W/r.width;return[Math.round((cx-r.left)*k),Math.round((cy-r.top)*k),Math.round(pr||50)]}
+function inkEraseAt(cx,cy){const q=toPage(cx,cy),r=16;const keep=pageInk.s.filter(st=>!st.p.some(a=>Math.abs(a[0]-q[0])<r&&Math.abs(a[1]-q[1])<r));
+  if(keep.length!==pageInk.s.length){inkUndo.push(JSON.stringify(pageInk.s));pageInk.s=keep;inkRender();changed()}}
+/* a pen nearby: no on-screen keyboard (the BOOX one kept popping up while writing) */
+function penNear(){penAt=Date.now();document.documentElement.classList.add("pen-seen");body.setAttribute("inputmode","none");clearTimeout(penNear.t);penNear.t=setTimeout(()=>{if(!drawOn)body.removeAttribute("inputmode")},4000)}
 function pgStart(e){
   const br=body.getBoundingClientRect(),top=Math.max(br.top,0),bot=innerHeight;
-  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur(); /* no keyboard while writing */
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   const cv=mk("canvas","pg-cv");cv.style.cssText="position:fixed;z-index:55;touch-action:none;left:"+br.left+"px;top:"+top+"px;width:"+br.width+"px;height:"+(bot-top)+"px";
   const r=Math.min(2,devicePixelRatio||1);cv.width=Math.round(br.width*r);cv.height=Math.round((bot-top)*r);
   document.body.append(cv);
-  pg={cv,r,left:br.left,top,blk:pgBlock(e.clientX,e.clientY),s:[],cur:null,t:0,native:false};
+  pg={cv,left:br.left,top,cur:null,t:0,native:false};
   const c=cv.getContext("2d");c.setTransform(r,0,0,r,0,0);c.lineCap="round";c.lineJoin="round";c.strokeStyle="#000";pg.c=c;
   cv.addEventListener("pointerdown",pgDown);cv.addEventListener("pointermove",pgMove);cv.addEventListener("pointerup",pgUp);cv.addEventListener("pointercancel",pgUp);
-  if(AND&&AND.penStart)try{pg.native=!!AND.penStart(JSON.stringify({l:br.left,t:top,r:br.right,b:bot,w:3}))}catch(x){pg.native=false}
-  pgDown(e);
-}
+  if(e.pointerType==="pen"&&!eraseOn&&AND&&AND.penStart)try{pg.native=!!AND.penStart(JSON.stringify({l:br.left,t:top,r:br.right,b:bot,w:3}))}catch(x){pg.native=false}
+  pgDown(e)}
 function pgPt(e){return[e.clientX,e.clientY,e.pressure&&e.pointerType!=="mouse"?e.pressure*100:50]}
 function pgDown(e){if(!pg)return;clearTimeout(pg.t);
-  if(e.pointerType!=="pen"){pgEnd();return} /* a finger or mouse ends the writing */
+  if(e.pointerType==="pen")penNear();
+  else if(!(drawOn&&e.pointerType==="mouse")){pgEnd();return} /* a finger ends it, so the page can scroll */
   e.preventDefault();e.stopPropagation();try{pg.cv.setPointerCapture(e.pointerId)}catch(x){}
-  const er=(e.buttons&32)||e.button===5;pg.cur={er,p:[pgPt(e)]};if(er)pgErase(pg.cur.p[0])}
-function pgMove(e){if(!pg||!pg.cur)return;e.preventDefault();
+  const er=eraseOn||(e.buttons&32)||e.button===5;pg.cur={er,p:[pgPt(e)]};if(er)inkEraseAt(e.clientX,e.clientY)}
+function pgMove(e){if(!pg||!pg.cur)return;e.preventDefault();if(e.pointerType==="pen")penNear();
   const ce=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const v of (ce.length?ce:[e])){const q=pgPt(v);
-    if(pg.cur.er){pgErase(q);continue}const l=pg.cur.p[pg.cur.p.length-1];pg.cur.p.push(q);
+    if(pg.cur.er){inkEraseAt(q[0],q[1]);continue}const l=pg.cur.p[pg.cur.p.length-1];pg.cur.p.push(q);
     if(!pg.native){const c=pg.c;c.lineWidth=2.4*(0.6+0.8*q[2]/100);c.beginPath();c.moveTo(l[0]-pg.left,l[1]-pg.top);c.lineTo(q[0]-pg.left,q[1]-pg.top);c.stroke()}}}
-function pgUp(){if(!pg)return;if(pg.cur&&!pg.cur.er&&pg.cur.p.length&&!pg.native)pg.s.push(pg.cur.p);pg.cur=null;pgIdle()}
-function pgIdle(){clearTimeout(pg.t);pg.t=setTimeout(pgEnd,2500)}
-function pgErase(q){const k=pg.s.length;pg.s=pg.s.filter(p=>!p.some(a=>Math.abs(a[0]-q[0])<12&&Math.abs(a[1]-q[1])<12));if(pg.s.length!==k)pgDraw()}
-function pgDraw(){const c=pg.c;c.clearRect(0,0,pg.cv.width,pg.cv.height);c.lineWidth=2.4;for(const p of pg.s){c.beginPath();c.moveTo(p[0][0]-pg.left,p[0][1]-pg.top);for(const q of p)c.lineTo(q[0]-pg.left,q[1]-pg.top);c.stroke()}}
-function pgEnd(){if(!pg)return;const o=pg;pg=null;clearTimeout(o.t);if(o.native)try{AND.penStop()}catch(x){}
-  o.cv.remove();if(!o.s.length)return;
-  let y0=1e9,y1=0;for(const p of o.s)for(const q of p){y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
-  const k=INK_W/body.getBoundingClientRect().width,pad=16;
-  const d={h:Math.max(80,Math.ceil((y1-y0+2*pad)*k)),s:o.s.map(p=>({w:3,p:p.map(q=>[Math.round((q[0]-o.left)*k),Math.round((q[1]-y0+pad)*k),Math.round(q[2])])}))};
-  const im=mk("img","ink");im.alt="Ink sketch";im.src=inkSrc(d);im.setAttribute("data-ink",inkPack(d));
-  const para=mk("p");para.append(im);
-  if(o.blk&&o.blk.parentNode===body)o.blk.after(para);else body.append(para);
-  changed()}
-window.onBooxStroke=(f=>json=>{if(!pg)return f(json);let pts;try{pts=JSON.parse(json)}catch(e){return}
-  if(pts.length)pg.s.push(pts.map(q=>[q[0],q[1],q[2]||50]));pgDraw();pgIdle()})(window.onBooxStroke);
-window.onBooxErase=(f=>json=>{if(!pg)return f(json);let pts;try{pts=JSON.parse(json)}catch(e){return}for(const q of pts)pgErase(q);try{AND.penRefresh()}catch(x){}pgIdle()})(window.onBooxErase);
-body.addEventListener("pointerdown",e=>{if(e.pointerType!=="pen"||ink||pg||!body.isContentEditable)return;
-  if(e.target.closest&&e.target.closest("img.ink"))return; /* tapping a sketch opens it for editing */
-  e.preventDefault();pgStart(e)},true);
+function pgCommit(pts){if(!pts.length)return;inkUndo.push(JSON.stringify(pageInk.s));pageInk.s.push({w:3,p:pts.map(q=>toPage(q[0],q[1],q[2]))});inkRender();changed()}
+function pgUp(){if(!pg)return;const cur=pg.cur;pg.cur=null;
+  if(cur&&!cur.er&&cur.p.length&&!pg.native){pgCommit(cur.p);pg.c.clearRect(0,0,pg.cv.width,pg.cv.height)}
+  pgIdle()}
+function pgIdle(){clearTimeout(pg.t);pg.t=setTimeout(pgEnd,2000)}
+function pgEnd(){if(!pg)return;const o=pg;pg=null;clearTimeout(o.t);if(o.native)try{AND.penStop()}catch(x){}o.cv.remove()}
+window.onBooxStroke=(f=>json=>{if(!pg)return f(json);let pts;try{pts=JSON.parse(json)}catch(e){return}pgCommit(pts.map(q=>[q[0],q[1],q[2]||50]));penNear();pgIdle()})(window.onBooxStroke);
+window.onBooxErase=(f=>json=>{if(!pg)return f(json);let pts;try{pts=JSON.parse(json)}catch(e){return}for(const q of pts)inkEraseAt(q[0],q[1]);try{AND.penRefresh()}catch(x){}pgIdle()})(window.onBooxErase);
+function inkDown(e){if(ink||pg||!body.isContentEditable||!loadedId)return;
+  const pen=e.pointerType==="pen";if(!pen&&!(drawOn&&e.pointerType==="mouse"))return;
+  if(!pen&&!drawOn)return;
+  if(e.target.closest&&e.target.closest("img.ink")&&!drawOn)return; /* tapping an old boxed sketch opens it */
+  e.preventDefault();pgStart(e)}
+body.addEventListener("pointerdown",inkDown,true);
+/* writing in the empty space below the text works too */
+$n("n-edwrap").addEventListener("pointerdown",e=>{if(e.target!==$n("n-edwrap"))return;const r=body.getBoundingClientRect();if(e.clientY>r.top&&e.clientX>r.left&&e.clientX<r.right)inkDown(e)},true);
+body.addEventListener("pointerover",e=>{if(e.pointerType==="pen")penNear()});
+body.addEventListener("focus",()=>{if(Date.now()-penAt<1500)body.blur()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pgEnd()});
+function setDraw(on){drawOn=on;if(on)body.setAttribute("inputmode","none");else{body.removeAttribute("inputmode");eraseOn=false}
+  document.querySelectorAll("#n-tb [data-draw]").forEach(b=>{b.hidden=!on&&b.dataset.draw!=="toggle";b.setAttribute("aria-pressed",String(b.dataset.draw==="toggle"?on:b.dataset.draw==="erase"?eraseOn:false))});
+  body.classList.toggle("drawing",on)}
+function inkUndoLast(){const u=inkUndo.pop();if(u==null)return;pageInk.s=JSON.parse(u);inkRender();changed()}
 const tb=$n("n-tb");
 TB.forEach(b=>{
   if(!b){tb.append(mk("span","n-sep"));return}
   const x=mk("button",b.ic?"tb ico":"tb",b.ic?null:b.t);x.type="button";x.title=b.title||b.t;x.setAttribute("aria-label",x.title);if(b.ic)x.innerHTML=svgIc(b.ic);if(b.css)x.style.cssText=b.css;if(b.tbl){x.hidden=true;x.dataset.tbl="1"}
-  if(b.q)x.dataset.q=b.q;
+  if(b.q)x.dataset.q=b.q;if(b.draw){x.dataset.draw=b.draw;x.setAttribute("aria-pressed","false");if(b.draw!=="toggle")x.hidden=true}
   x.addEventListener("mousedown",e=>e.preventDefault());
   x.onclick=()=>{if(body.isContentEditable)b.f()};
   tb.append(x);
@@ -2365,7 +2393,7 @@ async function saveNow(){
   clearTimeout(saveT);if(!dirty||!loadedId||!ndb)return;
   const id=loadedId,html=clean(body.innerHTML).replace(/<p><\/p>/g,""),text=(body.innerText||"").replace(/\n{3,}/g,"\n\n").trim(),title=titleIn.value.trim()||"Untitled page",ts=now();
   dirty=false;loadedStamp=ts;
-  try{await ndb.doc("pages/"+id).update({title,html,text,updatedAt:ts,updatedBy:"kk"});if(!dirty)$n("n-saved").textContent="Saved"}
+  try{await ndb.doc("pages/"+id).update({title,html,text,ink:{s:pageInk.s},updatedAt:ts,updatedBy:"kk"});if(!dirty)$n("n-saved").textContent="Saved"}
   catch(e){dirty=true;$n("n-saved").textContent="Not saved yet. Check your connection.";clearTimeout(saveT);saveT=setTimeout(saveNow,5000)}
 }
 function meta(p){
@@ -2398,7 +2426,7 @@ function loadEditor(){
   body.innerHTML=clean(p.html||"")||"<p><br></p>";tidyLists();
   const ok=canFormat();body.contentEditable=String(ok);titleIn.disabled=!ok;
   if(!ok)nStatus("The formatting tool did not load, so pages are read-only for now. Refresh to try again.");
-  loadedId=p.id;loadedStamp=p.updatedAt||"";dirty=false;meta(p);markBlue();$n("n-saved").textContent="";tbState();
+  loadedId=p.id;loadedStamp=p.updatedAt||"";dirty=false;inkLoad(p);meta(p);markBlue();$n("n-saved").textContent="";tbState();
   if(focusNew===p.id){focusNew="";titleIn.focus();titleIn.select()}
 }
 async function openPage(id){
@@ -2869,7 +2897,7 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v52";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v53";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
