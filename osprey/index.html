@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Open Osprey</title>
+<!-- Hands a tapped web link over to KK's Osprey app: /osprey/ opens its home page, /osprey/#name the place called that.
+     This page is public: never add report names, ids or figures. -->
+<style>body{margin:0;font:15px/1.5 Arial,sans-serif;color:#242424;background:#F5F5F5}main{padding:24px;max-width:420px}a{display:inline-block;background:#1B3A5C;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:700}p{color:#424242}</style></head>
+<body><main><a id="go" href="osprey://home">Open Osprey</a><p>This opens the Osprey app on an Android phone that has it installed.</p></main>
+<script>
+const go=document.getElementById('go');
+function point(){const to=location.hash.slice(1);go.href='osprey://'+(/^[a-z0-9-]{1,40}(\/[A-Za-z0-9_-]{1,80})?$/.test(to)?to:'home')}
+addEventListener('hashchange',point);point();
+// Most phones go straight there; a browser that wants a tap first leaves the button.
+if(/Android/.test(navigator.userAgent)){
+  let left=false;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)left=true;else if(left&&history.length>1)history.back()}); // back from Osprey: return to where the link was
+  addEventListener('load',()=>setTimeout(()=>{location.href=go.href},50));
+}
+</script></body></html>

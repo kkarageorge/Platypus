@@ -16,5 +16,8 @@ KK's task board and notes, as an installable web app.
 
 Deep links: `#board?card=G12`, `#board?p=P&b=<bucket>`, `#backlog?p=L&st=all`, `#notes?page=<id>`, `#needs`.
 
+## Osprey link
+`/osprey/` hands a tapped link over to the Osprey app on KK's phone (`osprey://home`); `/osprey/#<name>` opens it at that place. The page is public, so it never names a report or holds data. The app's own code is in a private repo.
+
 ## Kookaburra
 The daily briefing app lives in its own repo, kkarageorge/Kookaburra (https://kkarageorge.github.io/Kookaburra/), so it installs as its own app. `/kookaburra/` here only redirects there. It shares this repo's sign-in and table (`kb-*` collections) and keeps copies of `platypus.js` and `vendor/`.
