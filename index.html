@@ -637,12 +637,39 @@ body.ink-open{overflow:hidden}
 #cal-srcs button[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
 #cal-status{color:var(--muted);font-size:14px;margin:0 0 8px}
 #cal-status:empty{display:none}
-.cal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.cal-day{background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:180px;padding:8px;min-width:0}
-.cal-day.today{box-shadow:inset 0 3px 0 var(--accent)}
-.cal-day.past{opacity:.75}
-.cal-dh{font-size:14px;font-weight:bold;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between}
-.cal-day.today .cal-dh{color:var(--fg)}
+.cal-week{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#cal-mode{display:inline-flex;margin-left:14px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#cal-mode button{font:inherit;font-size:15px;min-height:38px;padding:0 14px;border:0;background:var(--card);color:var(--fg);cursor:pointer}
+#cal-mode button+button{border-left:1px solid var(--line)}
+#cal-mode button[aria-pressed="true"]{background:var(--cell);font-weight:bold;box-shadow:inset 0 -3px 0 var(--accent)}
+.cg-head,.cg-all,.cg-body{display:grid}
+.cg-gut{font-size:12px;color:var(--muted);padding:4px 6px 0 0;text-align:right;border-right:1px solid var(--line)}
+.cg-dh{padding:8px 10px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.cg-dh b{display:block;font-size:22px;font-weight:normal;color:var(--accent);line-height:1.1}
+.cg-dh span{font-size:14px;color:var(--muted)}
+.cg-dh.today{box-shadow:inset 0 4px 0 var(--accent);background:var(--cell)}
+.cg-dh.today b,.cg-dh.today span{font-weight:bold;color:var(--accent)}
+.cg-all{border-bottom:2px solid var(--line)}
+.cg-all .cg-gut{padding-top:8px}
+.cg-ac{padding:3px;border-right:1px solid var(--line);min-width:0}
+.cg-ac.today{background:var(--cell)}
+.cal-ev.cg-chip{margin:0 0 3px;padding:2px 6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-ev.cg-chip .tm,.cal-ev.cg-chip .lc{display:none}
+.cg-scroll{height:calc(100vh - 230px);min-height:420px;overflow-y:auto;position:relative}
+.cg-body{position:relative}
+.cg-hours{position:relative}
+.cg-hours span{position:absolute;right:6px;transform:translateY(-50%);white-space:nowrap}
+.cg-col{position:relative;border-right:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px);background-size:100% 48px,100% 24px;min-width:0}
+.cg-col.today{background-color:var(--cell)}
+.cal-ev.cg-ev{position:absolute;margin:0;padding:3px 6px;font-size:13px;line-height:1.3;overflow:hidden;box-sizing:border-box;z-index:1;background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 30%,var(--card));border-left:4px solid var(--c)}
+.cal-ev.cg-chip{background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.cal-ev.cg-ev .tm{display:none}
+.cal-ev.cg-ev .tt{font-weight:bold}
+.cal-ev.cg-ev.short{padding-top:0;padding-bottom:0;font-size:12px;line-height:16px;white-space:nowrap;text-overflow:ellipsis}
+.cal-ev.cg-ev.short .tt{display:inline}
+.cal-ev.cg-ev.short .lc{display:none}
+.cg-now{position:absolute;left:0;right:0;height:2px;background:#C50F1F;z-index:2}
+.cg-now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#C50F1F}
 .cal-ev{display:block;border-left:4px solid var(--c);background:var(--cell);border-radius:4px;padding:5px 8px;margin:0 0 6px;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
 .cal-ev .tm{display:block;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .cal-ev .lc{display:block;font-size:12px;color:var(--muted)}
@@ -699,7 +726,7 @@ body.ink-open{overflow:hidden}
 <main id="main"></main>
 </div>
 <section id="mod-cal" hidden aria-label="Calendar">
-  <div class="cal-bar"><div class="cal-nav"><button type="button" id="cal-prev" aria-label="Earlier">&#8249;</button><button type="button" id="cal-today">Today</button><button type="button" id="cal-next" aria-label="Later">&#8250;</button><h2 id="cal-range"></h2></div><div id="cal-srcs" role="group" aria-label="Calendars"></div></div>
+  <div class="cal-bar"><div class="cal-nav"><button type="button" id="cal-prev" aria-label="Earlier">&#8249;</button><button type="button" id="cal-today">Today</button><button type="button" id="cal-next" aria-label="Later">&#8250;</button><h2 id="cal-range"></h2><span id="cal-mode" role="group" aria-label="Days shown"><button type="button" data-full="0">Work week</button><button type="button" data-full="1">Week</button></span></div><div id="cal-srcs" role="group" aria-label="Calendars"></div></div>
   <p id="cal-status" role="status"></p>
   <div id="cal-body"></div>
 </section>
@@ -2586,6 +2613,7 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
 /* 31-Dec: Calendar. Reads calendar/events: {asof, tz, from, to, sources:[{id,name,ok,asof}], events:[{id,src,title,start,end,allDay,location,status}]}.
    Phone (<=900px): agenda from today on. Wider: one week, Monday to Sunday. Read only: change events in Outlook or Google. */
 (function(){
+const GRP={family:"kk"},grp=id=>GRP[id]||id;/* KK 31-Dec: personal and family are one category */
 const TZ="Australia/Perth",COL={kk:"#0F6CBD",family:"#B4009E",petrelis:"#1B3A5C",lor:"#CA5010"},NAME={kk:"Personal",family:"Family",petrelis:"Petrelis",lor:"Laing O'Rourke"};
 const $=id=>document.getElementById(id),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -2597,7 +2625,7 @@ const dayName=(k,o)=>new Date(k+"T12:00:00Z").toLocaleDateString("en-AU",Object.
 const tm=d=>d.toLocaleTimeString("en-AU",{timeZone:TZ,hour:"numeric",minute:"2-digit"}).replace(/\s?([ap])\.?m\.?/i,(m,a)=>" "+a.toUpperCase()+"M");
 const today=()=>dkey(new Date());
 function evs(){const out=[];if(!doc||!Array.isArray(doc.events))return out;
-  for(const e of doc.events){if(!e||!e.start||off.has(e.src))continue;
+  for(const e of doc.events){if(!e||!e.start||off.has(grp(e.src)))continue;if(e.src==="lor"&&/^\s*(ooo|out of office)\s*$/i.test(e.title||""))continue;
     if(e.allDay){const s=String(e.start).slice(0,10);let en=String(e.end||"").slice(0,10);if(!en||en<=s)en=addDays(s,1);
       for(let k=s,i=0;k<en&&i<62;k=addDays(k,1),i++)out.push({e,k,sort:"0",time:"All day"})}
     else{const a=new Date(e.start),b=e.end?new Date(e.end):a;if(isNaN(a))continue;
@@ -2605,9 +2633,9 @@ function evs(){const out=[];if(!doc||!Array.isArray(doc.events))return out;
       for(let i=0;k<=last&&i<62;k=addDays(k,1),i++){const first=i===0;out.push({e,k,sort:first?"1"+a.toISOString():"0",time:first?tm(a)+(e.end?" – "+tm(b):""):"Continues"})}}}
   return out.sort((x,y)=>x.k.localeCompare(y.k)||x.sort.localeCompare(y.sort)||String(x.e.title).localeCompare(String(y.e.title)))}
 function evEl(x){const e=x.e,a=mk("div","cal-ev"+(e.status==="tentative"?" tentative":"")+(e.status==="cancelled"?" cancelled":""));
-  a.style.setProperty("--c",COL[e.src]||"#616161");a.title=(NAME[e.src]||e.src||"")+(e.status?" · "+e.status:"");
+  a.style.setProperty("--c",COL[grp(e.src)]||"#616161");a.title=(NAME[grp(e.src)]||e.src||"")+(e.status?" · "+e.status:"");
   a.append(mk("span","tm",x.time),mk("span","tt",e.title||"(No title)"));if(e.location)a.append(mk("span","lc",e.location));return a}
-function srcs(){const box=$("cal-srcs");box.textContent="";const list=(doc&&doc.sources&&doc.sources.length?doc.sources:[]).filter(s=>s&&s.id);
+function srcs(){const box=$("cal-srcs");box.textContent="";const seen=new Set(),list=(doc&&doc.sources&&doc.sources.length?doc.sources:[]).filter(s=>s&&s.id).map(s=>GRP[s.id]?{id:grp(s.id),name:NAME[grp(s.id)]}:s).filter(s=>!seen.has(s.id)&&seen.add(s.id));
   for(const s of list){const b=mk("button");b.type="button";b.style.setProperty("--c",COL[s.id]||"#616161");b.setAttribute("aria-pressed",String(!off.has(s.id)));
     b.append(mk("i"),document.createTextNode(s.name||NAME[s.id]||s.id));b.onclick=()=>{off.has(s.id)?off.delete(s.id):off.add(s.id);ls.set("calOff",JSON.stringify([...off]));render()};box.append(b)}}
 function status(){const st=$("cal-status");let t="";
@@ -2618,13 +2646,39 @@ function status(){const st=$("cal-status");let t="";
     if(bad.length)t+=(t?" ":"")+"Couldn't refresh "+bad.join(" and ")+": showing the last copy."
     /* a source that refreshes on its own clock (Laing O'Rourke only while KK's laptop is on) says when it was last read */
     const when=x=>{const d=new Date(x);return d.toLocaleDateString("en-AU",{timeZone:TZ,weekday:"short",day:"numeric",month:"short"})+" at "+tm(d)};
-    for(const s of doc.sources||[]){if(!s||!s.asof||off.has(s.id))continue;const h=(Date.now()-Date.parse(s.asof))/36e5;
+    for(const s of doc.sources||[]){if(!s||!s.asof||off.has(grp(s.id)))continue;const h=(Date.now()-Date.parse(s.asof))/36e5;
       if(s.ok===false||(h>13&&age<=13))t+=(t?" ":"")+(s.name||NAME[s.id]||s.id)+" last updated "+when(s.asof)+"."}}
   st.textContent=t}
-function week(all){const box=mk("div","cal-week"),t=today();const dow=(new Date(t+"T12:00:00Z").getUTCDay()+6)%7;const mon=addDays(t,-dow+7*weekOff);
-  $("cal-range").textContent=dayName(mon,{day:"numeric",month:"short"})+" – "+dayName(addDays(mon,6),{day:"numeric",month:"short",year:"numeric"});
-  for(let i=0;i<7;i++){const k=addDays(mon,i),d=mk("div","cal-day"+(k===t?" today":k<t?" past":""));const h=mk("p","cal-dh");h.append(mk("span",null,dayName(k,{weekday:"short"})),mk("span",null,dayName(k,{day:"numeric",month:"short"})));d.append(h);
-    const list=all.filter(x=>x.k===k);if(!list.length&&loaded&&doc)d.append(mk("p","cal-none","Nothing"));list.forEach(x=>d.append(evEl(x)));box.append(d)}
+/* 31-Dec KK: "more like this view from outlook": hours down the side, events placed by time, all-day row on top,
+   Work week / Week toggle, weekend columns narrower */
+const HH=48;let placeGrid=()=>{},gridTop=null,gridKey="",full=ls.get("calFull")==="1";
+const mins=d=>{const p=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d);const g=t=>+p.find(x=>x.type===t).value;return g("hour")*60+g("minute")};
+function lay(list){/* side by side when events overlap, like Outlook */
+  list.sort((a,b)=>a.s-b.s||b.e-a.e);let grp=[],end=-1;const out=[];
+  const flush=()=>{const cols=[];for(const x of grp){let c=cols.findIndex(e=>e<=x.s);if(c<0){c=cols.length;cols.push(0)}cols[c]=x.e;x.c=c}grp.forEach(x=>x.n=cols.length);out.push(...grp);grp=[]};
+  for(const x of list){if(x.s>=end&&grp.length)flush();grp.push(x);end=Math.max(end,x.e)}if(grp.length)flush();return out}
+function week(all){const box=mk("div","cal-week"),t=today();const dow=(new Date(t+"T12:00:00Z").getUTCDay()+6)%7;const mon=addDays(t,-dow+7*weekOff);const n=full?7:5;
+  $("cal-range").textContent=dayName(mon,{day:"numeric",month:"short"})+" – "+dayName(addDays(mon,n-1),{day:"numeric",month:"short",year:"numeric"});
+  document.querySelectorAll("#cal-mode button").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.full==="1")===full)));
+  const cols="52px "+Array.from({length:n},(_,i)=>i>4?"minmax(0,.6fr)":"minmax(0,1fr)").join(" ");
+  const ks=Array.from({length:n},(_,i)=>addDays(mon,i));
+  const head=mk("div","cg-head");head.style.gridTemplateColumns=cols;head.append(mk("div","cg-gut"));
+  const allr=mk("div","cg-all");allr.style.gridTemplateColumns=cols;allr.append(mk("div","cg-gut","All day"));
+  let anyAll=false;
+  for(const k of ks){const h=mk("div","cg-dh"+(k===t?" today":""));h.append(mk("b",null,dayName(k,{day:"2-digit"})),mk("span",null,dayName(k,{weekday:"short"})));head.append(h);
+    const c=mk("div","cg-ac"+(k===t?" today":""));for(const x of all.filter(x=>x.k===k&&(x.e.allDay||x.time==="Continues"))){anyAll=true;const a=evEl(x);a.classList.add("cg-chip");c.append(a)}allr.append(c)}
+  const sc=mk("div","cg-scroll"),body=mk("div","cg-body");body.style.gridTemplateColumns=cols;body.style.height=24*HH+"px";
+  const gut=mk("div","cg-gut cg-hours");for(let h=1;h<24;h++){const l=mk("span",null,(h%12||12)+" "+(h<12?"AM":"PM"));l.style.top=h*HH+"px";gut.append(l)}body.append(gut);
+  for(const k of ks){const c=mk("div","cg-col"+(k===t?" today":k<t?" past":""));
+    const list=all.filter(x=>x.k===k&&!x.e.allDay&&x.time!=="Continues").map(x=>{const a=new Date(x.e.start),b=x.e.end?new Date(x.e.end):new Date(+a+18e5);const s0=mins(a);let e0=dkey(b)===k?mins(b):1440;if(e0<=s0)e0=Math.min(1440,s0+30);return{x,s:s0,e:e0}});
+    for(const o of lay(list)){const a=evEl(o.x);a.classList.add("cg-ev");if(o.e-o.s<45)a.classList.add("short");
+      a.style.top=(o.s/60*HH)+"px";a.style.height=Math.max(16,(o.e-o.s)/60*HH-2)+"px";a.title=o.x.time+" · "+(o.x.e.title||"")+(o.x.e.location?" · "+o.x.e.location:"");a.style.left="calc("+(o.c/o.n*100)+"% + 2px)";a.style.width="calc("+(100/o.n)+"% - 4px)";c.append(a)}
+    if(k===t){const nl=mk("div","cg-now");nl.style.top=(mins(new Date())/60*HH)+"px";c.append(nl)}
+    body.append(c)}
+  sc.append(body);box.append(head);if(anyAll)box.append(allr);box.append(sc);
+  const key=mon+n,want=(gridTop!=null&&gridKey===key)?gridTop:7*HH-10;gridKey=key;gridTop=want;
+  const place=()=>{if(sc.isConnected&&sc.clientHeight)sc.scrollTop=want};placeGrid=place;requestAnimationFrame(place);
+  sc.addEventListener("scroll",()=>{if(sc.clientHeight)gridTop=sc.scrollTop},{passive:true});
   return box}
 function agenda(all){const box=mk("div","cal-agenda"),t=today();const from=showPast?addDays(t,-7):t,to=addDays(t,days);
   if(!showPast&&doc){const b=mk("button","cal-more","Show the past week");b.type="button";b.onclick=()=>{showPast=true;render()};box.append(b)}
@@ -2635,11 +2689,12 @@ function agenda(all){const box=mk("div","cal-agenda"),t=today();const from=showP
   if(loaded&&doc&&!all.some(x=>x.k>=from&&x.k<to))box.append(mk("p","cal-none","Nothing coming up."));
   if(doc&&doc.to&&to<doc.to){const b=mk("button","cal-more","Show more");b.type="button";b.onclick=()=>{days+=28;render()};box.append(b)}
   return box}
-function render(){if(!started)return;srcs();status();const all=evs(),body=$("cal-body");body.textContent="";body.append(week(all),agenda(all))}
+function render(){if(!started)return;srcs();status();const all=evs(),body=$("cal-body");body.textContent="";body.append(week(all),agenda(all));placeGrid()}
 async function start(){started=true;render();let db=null;try{db=await claude.use("db")}catch(e){}
   if(!db){loaded=true;$("cal-status").textContent="Sign in to see your calendar.";return}
   const tmr=setTimeout(()=>{if(!loaded){loaded=true;render()}},10000);
   db.collection("calendar").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="events");doc=d?d.data():null;clearTimeout(tmr);loaded=true;render()},()=>{clearTimeout(tmr);loaded=true;render()})}
+document.querySelectorAll("#cal-mode button").forEach(b=>b.onclick=()=>{full=b.dataset.full==="1";ls.set("calFull",full?"1":"0");render()});
 $("cal-prev").onclick=()=>{weekOff--;render()};$("cal-next").onclick=()=>{weekOff++;render()};$("cal-today").onclick=()=>{weekOff=0;showPast=false;days=21;render();scrollTo({top:0})};
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},60000);
 window.platypusCal={open(){if(!started)start();else render()}};
@@ -2702,7 +2757,7 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v45";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v46";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
