@@ -2649,7 +2649,7 @@ if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{
    Phone (<=900px): agenda from today on. Wider: one week, Monday to Sunday. Read only: change events in Outlook or Google. */
 (function(){
 const GRP={family:"kk"},grp=id=>GRP[id]||id;/* KK 31-Dec: personal and family are one category */
-const TZ="Australia/Perth",COL={kk:"#0F6CBD",family:"#B4009E",petrelis:"#1B3A5C",lor:"#CA5010"},NAME={kk:"Family",family:"Family",petrelis:"Petrelis",lor:"Laing O'Rourke"};
+const TZ="Australia/Perth",COL={kk:"#0F6CBD",family:"#B4009E",petrelis:"#1B3A5C",lor:"#CA5010"},NAME={kk:"Family",family:"Family",petrelis:"Petrelis",lor:"LORA"};/* 31-Dec KK: "change to LORA to save space" */
 const $=id=>document.getElementById(id),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let doc=null,started=false,loaded=false,weekOff=0,showPast=false,days=21;
@@ -2691,14 +2691,14 @@ function srcs(){const box=$("cal-srcs");box.textContent="";const seen=new Set(),
     b.append(mk("i","sw"),document.createTextNode(NAME[s.id]||s.name||s.id));b.onclick=()=>{off.has(s.id)?off.delete(s.id):off.add(s.id);ls.set("calOff",JSON.stringify([...off]));render()};box.append(b)}}
 function status(){const st=$("cal-status");let t="";
   if(!loaded)t="Loading your calendar…";else if(!doc)t="Your calendar hasn't been filled in yet. It updates at 5:45 AM, 12:45 PM and 4:45 PM.";
-  else{const bad=(doc.sources||[]).filter(s=>s&&s.ok===false).map(s=>s.name||NAME[s.id]||s.id);
+  else{const bad=(doc.sources||[]).filter(s=>s&&s.ok===false).map(s=>NAME[s.id]||s.name||s.id);
     const age=doc.asof?(Date.now()-Date.parse(doc.asof))/36e5:99;
     if(age>13)t="Last updated "+new Date(doc.asof).toLocaleString("en-AU",{timeZone:TZ,weekday:"short",hour:"numeric",minute:"2-digit"})+".";
     if(bad.length)t+=(t?" ":"")+"Couldn't refresh "+bad.join(" and ")+": showing the last copy."
     /* a source that refreshes on its own clock (Laing O'Rourke only while KK's laptop is on) says when it was last read */
     const when=x=>{const d=new Date(x);return d.toLocaleDateString("en-AU",{timeZone:TZ,weekday:"short",day:"numeric",month:"short"})+" at "+tm(d)};
     for(const s of doc.sources||[]){if(!s||!s.asof||off.has(grp(s.id)))continue;const h=(Date.now()-Date.parse(s.asof))/36e5;
-      if(s.ok===false||(h>(s.id==="lor"?26:13)&&age<=13))/* 31-Dec KK: LOR copied once a day */t+=(t?" ":"")+(s.name||NAME[s.id]||s.id)+" last updated "+when(s.asof)+"."}}
+      if(s.ok===false||(h>(s.id==="lor"?26:13)&&age<=13))/* 31-Dec KK: LOR copied once a day */t+=(t?" ":"")+(NAME[s.id]||s.name||s.id)+" last updated "+when(s.asof)+"."}}
   st.textContent=t}
 /* 31-Dec KK: "more like this view from outlook": hours down the side, events placed by time, all-day row on top,
    Work week / Week toggle, weekend columns narrower */
@@ -2812,7 +2812,7 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v50";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v51";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
