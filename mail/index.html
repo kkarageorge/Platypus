@@ -26,7 +26,8 @@ button.main{background:var(--accent);color:var(--accent-fg)}button:disabled{opac
 #list button:not(.un) b{font-weight:normal}
 iframe{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}#body{height:56vh}#quote{height:220px}
 .f{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin:0 0 8px}.f label{flex:0 0 60px;color:var(--muted);font-size:14px}.f input{flex:1;min-width:0;border:0;background:none;color:inherit;font:16px Arial,sans-serif;padding:9px 4px}
-#sign{font:11pt/15pt Arial,sans-serif;padding:12px 16px 0;margin:0 0 12px;opacity:.85}#undo{display:flex;align-items:center;gap:12px}
+#sign{font:11pt/15pt Arial,sans-serif;padding:12px 16px 0;margin:0 0 12px;opacity:.85}#files{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}#files li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px;font-size:14px;overflow-wrap:anywhere}#files button{min-height:32px;padding:4px 10px;font-size:14px}
+#undo{display:flex;align-items:center;gap:12px}
 @media (max-width:800px){#app{grid-template-columns:minmax(0,1fr)}#app.reading #left{display:none}#app:not(.reading) #right{display:none}main{padding:12px}}
 @media (min-width:801px){#back{display:none}}
 #back{margin:0 0 12px}
@@ -45,6 +46,7 @@ iframe{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff
 <div class="f"><label for="cc">Cc</label><input id="cc" autocomplete="off" spellcheck="false" inputmode="email"></div>
 <div class="f"><label for="subject">Subject</label><input id="subject" autocomplete="off"></div>
 <div id="ed"></div><div id="sign" aria-label="Your signature"></div>
+<div class="row"><button id="attach" type="button">Attach files</button><ul id="files" aria-label="Attached files"></ul></div>
 <p class="muted" id="testing"></p>
 <div class="row" id="sendrow"><button id="send" type="button" class="main">Send</button><button id="discard" type="button">Discard</button></div>
 <div class="row" id="sure" hidden><span>Discard this email?</span><button id="sureyes" type="button">Discard</button><button id="sureno" type="button">Keep writing</button></div>
