@@ -518,6 +518,16 @@ mark{background:#FFEB9C;color:#242424;border-radius:2px}
 .f-own .own-tag.kk{background:#f3ecfa;color:#4a2370;border:1px solid #b391d4}
 .f-own .own-hint{color:var(--muted)}
 .f-own button{font:inherit;font-size:14px}
+.f-pr{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-size:14px}
+.hp-count{color:var(--muted)}
+.hp-full{flex-basis:100%;border:1px solid var(--hp);border-radius:6px;padding:10px 12px;background:var(--hp-bg);color:var(--fg)}
+.hp-full p{margin:0 0 8px}.hp-full ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hp-full li{display:flex;align-items:center;gap:10px;justify-content:space-between}.hp-full .hp-t{min-width:0;overflow-wrap:anywhere}
+.tag.pr-tag.high{color:var(--hp)!important;border-color:var(--hp)!important;font-weight:bold}
+.tag.pr-tag.low{border-color:transparent!important;padding-left:0;padding-right:0}
+.card.pr-high{box-shadow:inset 4px 0 0 var(--hp),0 1px 2px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12)!important}
+:root{--hp:#A4262C;--hp-bg:#FDF3F4}:root[data-theme="dark"]{--hp:#F1707B;--hp-bg:#3a1d20}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hp:#F1707B;--hp-bg:#3a1d20}}
 @media (max-width:600px){#form .f-head,#form .f-mid,#form .f-foot{padding-left:14px;padding-right:14px}}
 
 /* 26-Dec: Now box, history, Needs you, stale */
@@ -727,10 +737,11 @@ body.ink-open{overflow:hidden}
   </div>
   <div class="tools" id="hdr-tools">
     <label class="viewby">View by<select id="viewby"><option value="epic">Epic</option><option value="owner">Who added it</option><option value="none">No lanes</option></select></label>
-    <div class="switch" role="group" aria-label="Show cards made by" id="who">
+    <div class="switch" role="group" aria-label="Show priority" id="who">
       <button type="button" data-w="all" aria-pressed="true">All</button>
-      <button type="button" data-w="kk" aria-pressed="false"><span class="dot kk"></span>Mine</button>
-      <button type="button" data-w="claude" aria-pressed="false"><span class="dot claude"></span>Claude's</button>
+      <button type="button" data-w="high" aria-pressed="false">High</button>
+      <button type="button" data-w="medium" aria-pressed="false">Medium</button>
+      <button type="button" data-w="low" aria-pressed="false">Low</button>
     </div>
     <button type="button" class="btn small quiet" id="proj-edit">Project settings</button>
     <button type="button" class="btn small quiet" id="proj-new">+ Project</button>
@@ -813,6 +824,10 @@ body.ink-open{overflow:hidden}
     </div>
     <div class="f-mid">
     <div class="f-own" id="f-own"></div>
+    <div class="f-pr"><span class="nb-lab" id="f-prlab">Priority</span>
+      <div class="seg" role="group" aria-labelledby="f-prlab" id="f-pr"><button type="button" data-p="high">High</button><button type="button" data-p="medium">Medium</button><button type="button" data-p="low">Low</button></div>
+      <span class="hp-count" id="f-hp-count"></span>
+      <div class="hp-full" id="f-hp-full" hidden><p>This project already has 4 high priority cards. Make one medium to add this one:</p><ul id="f-hp-list"></ul></div></div>
     <fieldset class="nowbox"><legend>Now</legend>
       <label>Next step<input id="f-next" maxlength="240" placeholder="One line: what happens next"></label>
       <div class="nb-row"><span class="nb-lab" id="f-wlab">Waiting on</span>
@@ -935,12 +950,18 @@ function readLink(){const h=decodeURIComponent((location.hash||"").slice(1));con
 window.readLink=readLink;
 if(/^#needs\b/.test(location.hash))history.replaceState(null,"","#board"+location.hash.slice(6));let LINK=readLink();if(LINK.base==="needs")LINK.base="board";if(!["board","backlog"].includes(LINK.base))LINK=null;
 let peekBucket=null,linkCards=[],linkPending=false;
-let whoFilter=["all","kk","claude"].includes(ls.get("whoFilter2"))?ls.get("whoFilter2"):"kk";
+/* 2-Jan KK: High / Medium / Low priority replaces the Mine / Claude's split. Field `priority`. Cards KK makes start medium,
+   Claude's start low; at most 4 high per project (open cards). Project order still comes first, so this only ranks within a project. */
+const HP_MAX=4,PRANK={high:0,medium:1,low:2};
+const prioOf=t=>(t&&PRANK[t.priority]!==undefined)?t.priority:(t&&sourceOf(t)==="kk"?"medium":"low");
+const highOpen=(pid,exceptId)=>tasks.filter(t=>projOf(t)===pid&&t.id!==exceptId&&prioOf(t)==="high"&&!t.cleared&&statusOf(t)!=="done");
+let whoFilter=["all","high","medium","low"].includes(ls.get("prioFilter"))?ls.get("prioFilter"):"all";
+const passWho=t=>whoFilter==="all"||prioOf(t)===whoFilter;
 let groupBy=["epic","owner","none"].includes(ls.get("viewBy2"))?ls.get("viewBy2"):"none";
 let view=LINK?LINK.base:(ls.get("view")==="backlog"?"backlog":"board");/* 31-Dec KK: Needs you removed */
 function applyLinkSync(L){
   view=L.base;const q=L.q;
-  const w=(q.get("who")||"").toLowerCase();const wm={all:"all",kk:"kk",mine:"kk",claude:"claude"};
+  const w=(q.get("who")||"").toLowerCase();const wm={all:"all",kk:"all",mine:"all",claude:"all",high:"high",medium:"medium",low:"low"};
   if(wm[w])whoFilter=wm[w];else if(q.get("card"))whoFilter="all";
   const by=(q.get("by")||"").toLowerCase();const bm={epic:"epic",owner:"owner",who:"owner",none:"none"};if(bm[by])groupBy=bm[by];
   const st=(q.get("st")||q.get("status")||"").toLowerCase();
@@ -1008,7 +1029,7 @@ const boardBucket=()=>{if(peekBucket){const s=projSprints().find(x=>x.id===peekB
 const plannedSprints=()=>projSprints().filter(s=>s.state!=="active"&&s.state!=="closed").sort((a,b)=>(a.order||0)-(b.order||0)||(a.name||"").localeCompare(b.name||""));
 function sprintOf(t){const s=t.sprint&&sprints.find(x=>x.id===t.sprint);if(!s||s.state==="closed")return "";return s.id}
 const inBoard=t=>{const a=boardBucket();return a&&projOf(t)===cur().id&&sprintOf(t)===a.id};
-const onBoard=t=>inBoard(t)&&!t.cleared&&(statusOf(t)!=="done"||doneVisible(t))&&(whoFilter==="all"||sourceOf(t)===whoFilter);
+const onBoard=t=>inBoard(t)&&!t.cleared&&(statusOf(t)!=="done"||doneVisible(t))&&passWho(t);
 
 function fmtDate(d){if(!d)return"";const dt=new Date(d+"T00:00:00");return isNaN(dt)?"":dt.toLocaleDateString("en-AU",{day:"numeric",month:"short"})}
 function fmtDue(d){
@@ -1022,7 +1043,7 @@ function daysLeft(end){if(!end)return"";const dt=new Date(end+"T00:00:00");if(is
 function isoDate(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)}
 const byDue=(a,b)=>(a.due||"9999").localeCompare(b.due||"9999")||(a.order||0)-(b.order||0)||(a.title||"").localeCompare(b.title||"");
 const prioRank={high:0,medium:1,low:2};
-const byRank=(a,b)=>(a.order||0)-(b.order||0)||(a.title||"").localeCompare(b.title||"");
+const byRank=(a,b)=>(PRANK[prioOf(a)]-PRANK[prioOf(b)])||(a.order||0)-(b.order||0)||(a.title||"").localeCompare(b.title||"");
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
@@ -1153,6 +1174,7 @@ function tagsFor(t,withStatus){
   const tg=el("div","tags");
   const cl=Array.isArray(t.checklist)?t.checklist:[];
   if(cl.length){const n=cl.filter(x=>x&&x.done).length;const b=el("span","tag cl-badge"+(n===cl.length?" all":""),"☑ "+n+"/"+cl.length);b.title="Checklist: "+n+" of "+cl.length+" done";tg.append(b)}
+  if(statusOf(t)!=="done"){const pr=prioOf(t);if(pr==="high")tg.append(el("span","tag pr-tag high","High"));else if(pr==="low")tg.append(el("span","tag pr-tag low","Low"))}
   if(isParked(t))tg.append(el("span","tag parked","Parked"));
   const d=null;
   if(d)tg.append(el("span","due "+d.cls,d.label));
@@ -1196,7 +1218,9 @@ function renderNeeds(){
 }
 /* KK 30-Dec: Laing O'Rourke and Petrelis are work and come first, Finances + Life Admin next, then the hobbies Ad Revenue and TCG;
    any project he hasn't ranked (Blunt Remedy, PMO, new ones) comes after those. Used by the project list and Needs you. */
-function tierOf(p){const n=((p&&(p.id+" "+(p.name||"")))||"").toLowerCase();if(/petrelis|laing|lor\b/.test(n))return 0;if(/personal.?finance|life admin|finances/.test(n))return 1;if(/ad.?revenue|tcg|ebay|pokemon/.test(n))return 2;return 3}
+/* 2-Jan-2027 KK: top tier, all equal = Laing O'Rourke, Petrelis, Finances + Life Admin, PMO (governance); then hobbies
+   (Ad Revenue, TCG); then back burner (Blunt Remedy and anything unranked). Within a project, High / Medium / Low orders cards. */
+function tierOf(p){const n=((p&&(p.id+" "+(p.name||"")))||"").toLowerCase();if(/petrelis|laing|lor\b|personal.?finance|life admin|finances|governance|pmo|management office/.test(n))return 0;if(/ad.?revenue|tcg|ebay|pokemon/.test(n))return 1;return 2}
 const grpTier=arr=>Math.min(...arr.map(t=>tierOf(projById(projOf(t)))));
 const byKey=(a,b)=>(projById(projOf(a)).key||"").localeCompare(projById(projOf(b)).key||"")||(Number(a.key)||0)-(Number(b.key)||0);
 function renderCell(board,c,ln){
@@ -1208,6 +1232,7 @@ function renderCell(board,c,ln){
   if(c.s==="done"&&!showAllDone&&list.length>4)shown=list.slice(0,4);
   for(const t of shown){
     const card=el("article","card by-"+sourceOf(t));card.title=sourceOf(t)==="kk"?"Added by you":"Added by Claude";card.tabIndex=0;card.draggable=true;card.dataset.id=t.id;
+    if(statusOf(t)!=="done")card.classList.add("pr-"+prioOf(t));
     const tt=el("div","t");if(statusOf(t)==="done")tt.append(el("span","tick","✓"));tt.append(document.createTextNode(t.title||"(untitled)"));card.append(tt);
     const meta=el("div","c-meta");meta.append(el("span","dot "+sourceOf(t)));
     const tg=tagsFor(t,false);if(tg)meta.append(tg);
@@ -1224,6 +1249,7 @@ function renderCell(board,c,ln){
         const sib=list.map(x=>x.id),k=sib.indexOf(t.id),rest=sib.filter(x=>x!==t.id);
         if(k>0)items.push({label:"Move up",fn:()=>placeAt(t.id,rest,k-1,{})});
         if(k>=0&&k<sib.length-1)items.push({label:"Move down",fn:()=>placeAt(t.id,rest,k+1,{})});
+        for(const pv of ["high","medium","low"])if(prioOf(t)!==pv)items.push({label:"Make "+pv+" priority",fn:()=>{if(pv==="high"&&highOpen(projOf(t),t.id).length>=HP_MAX){openEditor(t);setPrio("high")}else save(t.id,{priority:pv})}});
         items.push({label:"Mark as done",fn:()=>save(t.id,{status:"done",doneAt:new Date().toISOString()})});
       }
       showMenu(e.clientX,e.clientY,items)};
@@ -1288,7 +1314,7 @@ function renderBacklog(){
     const s=sec.sprint;
     const box=el("section","bl-sec"+(s&&s.state==="active"?" active":""));
     const head=el("div","bl-head");
-    const items=projTasks().filter(t=>s?sprintOf(t)===s.id:(sprintOf(t)===""&&(statusOf(t)!=="done"||blSet.has("done")))).filter(t=>whoFilter==="all"||sourceOf(t)===whoFilter).filter(t=>blSet.has(statusOf(t))).sort(byRank);
+    const items=projTasks().filter(t=>s?sprintOf(t)===s.id:(sprintOf(t)===""&&(statusOf(t)!=="done"||blSet.has("done")))).filter(passWho).filter(t=>blSet.has(statusOf(t))).sort(byRank);
     if(s){
       const nm=el("button","linkish",s.name||"Sprint");nm.type="button";nm.title="Edit bucket";nm.onclick=()=>openSprint(s);
       head.append(nm);
@@ -1408,6 +1434,7 @@ function openEditor(t,defaults){
   psel.value=t?valOf(t,"priority"):"medium";
   esel.value=t?valOf(t,"epic"):"other";
   editing=t?t.id:null;draftOwner=t?sourceOf(t):"kk";drawOwner();
+  draftPrio=t?prioOf(t):"medium";draftProj=t?projOf(t):cur().id;$("f-hp-full").hidden=true;drawPrio();
   const nw=(t&&t.now&&typeof t.now==="object")?t.now:{};
   $("f-next").value=nw.next||"";draftWait=nw.waitingOn||"";$("f-who").value=nw.who||"";drawWait();
   $("f-group").value=(t&&t.group)||"";
@@ -1424,7 +1451,16 @@ function openEditor(t,defaults){
   $("f-del").hidden=!t;$("f-del2").hidden=true;
   $("veil").hidden=false;$("f-title").focus();
 }
-let draftOwner="kk",draftWait="",draftLog=[];
+let draftOwner="kk",draftWait="",draftLog=[],draftPrio="medium",draftProj="";
+function drawPrio(){document.querySelectorAll("#f-pr button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.p===draftPrio)));
+  const n=highOpen(draftProj,editing).length+(draftPrio==="high"?1:0);$("f-hp-count").textContent=n+" of "+HP_MAX+" high in this project"}
+function setPrio(v){$("f-hp-full").hidden=true;const others=highOpen(draftProj,editing);
+  if(v!=="high"||others.length<HP_MAX){draftPrio=v;drawPrio();return}
+  const ul=$("f-hp-list");ul.textContent="";
+  [...others].sort(byKey).forEach(x=>{const li=el("li");li.append(el("span","hp-t",(keyOf(x)?keyOf(x)+"  ":"")+(x.title||"")));
+    const b=el("button","btn small","Make medium");b.type="button";b.onclick=()=>{x.priority="medium";save(x.id,{priority:"medium"});draftPrio="high";$("f-hp-full").hidden=true;drawPrio()};li.append(b);ul.append(li)});
+  $("f-hp-full").hidden=false}
+document.querySelectorAll("#f-pr button").forEach(b=>b.onclick=()=>setPrio(b.dataset.p));
 function drawWait(){document.querySelectorAll("#f-wait button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.w===draftWait)));$("f-who").hidden=draftWait!=="other"}
 document.querySelectorAll("#f-wait button").forEach(b=>b.onclick=()=>{draftWait=b.dataset.w;drawWait();if(draftWait==="other")$("f-who").focus()});
 const fmtLogDate=d=>{const x=new Date(String(d).length<=10?d+"T00:00:00":d);return isNaN(x)?String(d||""):x.toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"})};
@@ -1530,6 +1566,7 @@ $("form").onsubmit=e=>{
     const g=$("f-group").value.trim();if(g!==((t0&&t0.group)||""))body.group=g;
     if(JSON.stringify(draftLog)!==JSON.stringify((t0&&Array.isArray(t0.log))?t0.log.filter(x=>x&&x.text):[]))body.log=draftLog.map(x=>({...x}));}
   if(editing){const t0=tasks.find(x=>x.id===editing);if(t0&&sourceOf(t0)!==draftOwner){body.source=draftOwner;if(draftOwner==="kk")body.acceptedAt=new Date().toISOString()}}
+  {const t0=editing&&tasks.find(x=>x.id===editing);if(!t0||t0.priority!==draftPrio)body.priority=draftPrio}
   if(!body.title)return;
   const id=editing;closeAll();
   if(id)save(id,body);else create({...body,project:cur().id,source:"kk"});
@@ -1624,7 +1661,7 @@ $("proj").onchange=e=>{curProject=e.target.value;peekBucket=null;ls.set("project
 function setView(v){view=v;ls.set("view",v);try{history.replaceState(null,"","#"+v)}catch(e){}render()}
 document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
 window.addEventListener("hashchange",()=>{const L=readLink();if(L.base==="needs")L.base="board";if(L.base==="backlog"||L.base==="board"||L.base==="needs"){if(L.q.toString()){LINK=L;applyLinkSync(L);if(loaded)applyLinkData();else render()}else{view=L.base;render()}}});
-document.querySelectorAll("#who button").forEach(b=>b.onclick=()=>{whoFilter=b.dataset.w;ls.set("whoFilter2",whoFilter);render()});
+document.querySelectorAll("#who button").forEach(b=>b.onclick=()=>{whoFilter=b.dataset.w;ls.set("prioFilter",whoFilter);render()});
 $("viewby").onchange=e=>{groupBy=e.target.value;ls.set("viewBy2",groupBy);render()};
 
 /* ---- load ---- */
@@ -2871,7 +2908,7 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v59";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v60";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
