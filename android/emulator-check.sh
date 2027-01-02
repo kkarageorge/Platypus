@@ -37,6 +37,7 @@ for i in $(seq 1 30); do sleep 2; adb logcat -d -s PlatypusTest:I AndroidRuntime
 cat emulator-mail.txt
 grep -q "MAIL path=.*mail/.* title=boxed" emulator-mail.txt || { echo "Mail screen or its email box didn't load"; ok=0; }
 grep -q "LINK about" emulator-mail.txt && { echo "An email box was sent to another app"; ok=0; }
+adb shell dumpsys window | grep -m1 mCurrentFocus
 SIZE=$(adb shell wm size | tail -1 | grep -oE "[0-9]+x[0-9]+"); echo "Screen $SIZE"
 adb shell input tap $(( ${SIZE%x*} / 2 )) $(( ${SIZE#*x} / 2 )); sleep 6
 adb logcat -d -s PlatypusTest:I | grep "PICKER" || echo "The page never asked for a file"
