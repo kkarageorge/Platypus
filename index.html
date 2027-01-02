@@ -179,6 +179,7 @@ textarea{min-height:70px;resize:vertical}
 .desc{display:flex;flex-direction:column;gap:6px}
 .desc-head{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted)}
 .desc-tools{display:flex;gap:4px}
+@media (max-width:700px){.desc-head{justify-content:flex-start;gap:12px}}
 .desc-view{border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:160px;max-height:50vh;overflow:auto;cursor:text;outline:none;background:var(--card);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
 .desc-view p{margin:0 0 8px}
 .desc-view h4{margin:8px 0 4px;font-size:15px}
@@ -352,10 +353,10 @@ h1.has-logo{display:flex;align-items:center;gap:10px}h1.has-logo .logo{height:38
 .n-sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
 #n-open{font-size:14px;margin-left:6px;color:var(--accent)}
 .n-tb{gap:2px!important;padding:6px 0 8px}
-.n-tb .tb.ico{display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-color:transparent;background:transparent;color:var(--fg);border-radius:6px}
-.n-tb .tb.ico:hover{background:var(--cell);border-color:var(--line)}
+.n-tb .tb.ico,.desc-tools .tb.ico{display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-color:transparent;background:transparent;color:var(--fg);border-radius:6px}
+.n-tb .tb.ico:hover,.desc-tools .tb.ico:hover{background:var(--cell);border-color:var(--line)}
 .n-tb .tb.ico.on{background:var(--cell);border-color:var(--accent);color:var(--accent)}
-.n-tb .tb.ico:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.n-tb .tb.ico:focus-visible,.desc-tools .tb.ico:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .n-meetbtn{display:inline-flex;align-items:center;gap:6px;font-weight:bold;padding:0 12px!important;height:34px;border-radius:6px!important;color:var(--fg);border-color:var(--line)!important;background:var(--card)}
 .n-meetbtn:hover{background:var(--cell)!important;border-color:var(--accent)!important}
 .n-meetbtn.live{color:#0F6CBD!important;background:#EFF6FC!important;border-color:#0F6CBD!important}
@@ -843,7 +844,7 @@ body.ink-open{overflow:hidden}
     </fieldset>
     <div class="desc">
       <div class="desc-head"><span>Description</span>
-        <span class="desc-tools"><button type="button" class="tb" id="d-bullet" title="Bulleted list">&#8226;&#8202;&#8212; Bullets</button><button type="button" class="tb" id="d-in" title="Indent bullet (Tab)">&#8677;</button><button type="button" class="tb" id="d-out" title="Outdent bullet (Shift+Tab)">&#8676;</button></span></div>
+        <span class="desc-tools"><button type="button" class="tb ico" id="d-bullet" title="Bulleted list (Ctrl+.)" aria-label="Bulleted list (Ctrl+.)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/></svg></button><button type="button" class="tb ico" id="d-in" title="Indent bullet (Tab)" aria-label="Indent bullet (Tab)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 4 4-4 4M21 12H11M21 6H11M21 18H11"/></svg></button><button type="button" class="tb ico" id="d-out" title="Outdent bullet (Shift+Tab)" aria-label="Outdent bullet (Shift+Tab)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 8-4 4 4 4M21 12H11M21 6H11M21 18H11"/></svg></button></span></div>
       <div class="desc-view" id="d-view" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Description" data-ph="Summary: one line on what needs doing. Then add bullets for the detail."></div>
     </div>
     <details class="hist" id="f-hist"><summary id="f-hist-sum">History</summary>
@@ -1534,6 +1535,7 @@ $("d-bullet").onclick=()=>exec("insertUnorderedList");
 $("d-in").onclick=()=>{if(inLi())exec("indent")};
 $("d-out").onclick=()=>{if(inLi())exec("outdent")};
 dv.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==="."){e.preventDefault();exec("insertUnorderedList");return}
   if((e.ctrlKey||e.metaKey)&&/^[biu]$/i.test(e.key)){e.preventDefault();return}
   if(e.key==="Tab"&&inLi()){e.preventDefault();exec(e.shiftKey?"outdent":"indent");return}
 });
@@ -2924,7 +2926,7 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v62";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v63";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
