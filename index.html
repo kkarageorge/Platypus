@@ -9,11 +9,6 @@
 </style>
 <title>Platypus</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#dde2e8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1f2a3a" media="(prefers-color-scheme: dark)"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<script>/* 29-Dec (G19): e-ink mode for KK's BOOX Note Air3 C. On by itself on a BOOX; the header button switches it. */
-(function(){var d=document.documentElement,v=null;try{v=localStorage.getItem("pl-eink")}catch(e){}
-var ua=navigator.userAgent||"",boox=/BOOX|ONYX|EInk\/|NoteAir|Note ?Max|Tab ?Ultra|TabMini|Palma|Go ?Color|NovaAir|Nova ?\d|Leaf ?\d/i.test(ua);
-if(/[#&?]eink=1/.test(location.hash+location.search))v="1";
-if(v==="1"||(v!=="0"&&boox)){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/supabase.js"></script>
 <script src="platypus.js"></script>
 <meta name="claude:search" content="A personal organiser with modules. The Task Board module is a Planner-style kanban board with buckets, a backlog and cards. The Notebook module works like OneNote: pick a notebook from one dropdown grouped by Claude Project, then a folding list of sections and pages with headings, bullets, tick boxes, tables and links, plus search across every note.">
@@ -588,7 +583,6 @@ body.view-needs #sprintbar{display:none}
   :root[data-theme="dark"] #orgbar{background:var(--card);border-bottom-color:var(--line)}
   :root[data-theme="dark"] #orgbar .ob-brand{color:var(--fg)}
   @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #orgbar{background:var(--card);border-bottom-color:var(--line)}:root:not([data-theme="light"]) #orgbar .ob-brand{color:var(--fg)}}
-  :root[data-eink] #orgbar{background:#fff;border-bottom:2px solid #000}:root[data-eink] #orgbar .ob-brand{color:#000}
   #pm-veil{position:fixed;inset:0;z-index:56;background:rgba(0,0,0,.35)}
   #pm-veil.open{display:block}
   #pm-drawer{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:57;width:min(300px,82vw);background:var(--card,#fff);color:var(--fg);
@@ -609,9 +603,6 @@ body.view-needs #sprintbar{display:none}
   #pl-acct{display:none!important}
   #pm-drawer .pm-ver{margin:0;padding:0 18px 4px 50px;font-size:13px;color:var(--muted,#616161)}
 }
-:root[data-eink] #pm-btn{color:#000}
-:root[data-eink] #pm-drawer{transition:none;box-shadow:none;border-right:2px solid #000}
-:root[data-eink] #pm-veil{background:transparent}
 /* ---- ink sketches (G19) ---- */
 #n-edwrap{position:relative}
 /* KK: scroll down with a finger into blank space to write; space with nothing on it goes away again */
@@ -625,22 +616,7 @@ body.view-needs #sprintbar{display:none}
 .ink-cv{background:#fff;border:1px solid #000;touch-action:none;display:block}
 body.ink-open{overflow:hidden}
 /* ---- e-ink mode (G19): black on white, no motion, no shadows, bigger targets, fewer screen refreshes ---- */
-:root[data-eink][data-eink]{--bg:#FFFFFF;--cell:#FFFFFF;--col:#FFFFFF;--card:#FFFFFF;--fg:#000000;--muted:#000000;--line:#000000;--accent:#000000;--accent-fg:#FFFFFF;--teal:#000000;--mine:#000000;--ai:#000000;color-scheme:light}
-:root[data-eink] *,:root[data-eink] *::before,:root[data-eink] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important;box-shadow:none!important;text-shadow:none!important}
-:root[data-eink] body{font-size:16px;background:#fff;color:#000}
-:root[data-eink] .card,:root[data-eink] .row-i,:root[data-eink] .nd-row,:root[data-eink] .n-ed,:root[data-eink] .sprintbar,:root[data-eink] .panel,:root[data-eink] .ctx,:root[data-eink] .ms-menu{border:2px solid #000!important}
-:root[data-eink] button,:root[data-eink] select,:root[data-eink] input{min-height:44px}
-:root[data-eink] .switch button[aria-pressed="true"],:root[data-eink] .switch.big button[aria-pressed="true"],:root[data-eink] #ob-tabs button[aria-pressed="true"]{background:#000!important;color:#fff!important}
-:root[data-eink] .n-item[aria-current="true"],:root[data-eink] .n-row.pg[aria-current="true"],:root[data-eink] .bl-sec.active{outline:2px solid #000;outline-offset:-2px}
-:root[data-eink] .card.linked,:root[data-eink] .row-i.linked{outline:4px solid #000}
-:root[data-eink] a{color:#000;text-decoration:underline}
-:root[data-eink] #n-body font{color:#000!important;text-decoration:underline dotted}
-:root[data-eink] #eink-tg[aria-pressed="true"]{background:#000;color:#fff}
-:root[data-eink] .dot.kk{background:#fff!important;border:2px solid #000;box-sizing:border-box}
-:root[data-eink] .dot.claude{background:#000!important;border-radius:2px}
-:root[data-eink] #pl-acct{color:#000!important;opacity:1!important}
-:root[data-eink] body:has(#mod-notes:not([hidden])) #pl-acct,.pen-seen body:has(#mod-notes:not([hidden])) #pl-acct{display:none!important}
-:root[data-eink] button:disabled{color:#000!important;opacity:.6}
+.pen-seen body:has(#mod-notes:not([hidden])) #pl-acct{display:none!important}
 
 /* 31-Dec: Calendar (calendar/events, filled from KK's calendars by the Kookaburra refresh) */
 #mod-cal{max-width:1360px;margin:0 auto}
@@ -733,7 +709,6 @@ body.ink-open{overflow:hidden}
 @media (max-width:900px){.cal-week,.cal-nav{display:none}.cal-agenda .cal-more:first-child{min-height:40px;font-size:14px;margin:0 0 4px;border:0;background:none;color:var(--accent);text-decoration:underline;width:auto;padding:0 2px}}
 @media (min-width:901px){.cal-agenda{display:none}}
 @media (max-width:600px){.cal-bar{margin-top:0}.cal-nav h2{font-size:16px}#cal-srcs{width:100%;gap:0 18px}}
-:root[data-eink] .cal-ev{background:#fff;box-shadow:none;border:1px solid #000}
 </style>
 
 </head><body>
@@ -760,7 +735,6 @@ body.ink-open{overflow:hidden}
     </div>
     <button type="button" class="btn small quiet" id="proj-edit">Project settings</button>
     <button type="button" class="btn small quiet" id="proj-new">+ Project</button>
-    <button type="button" class="btn small quiet" id="eink-tg" aria-pressed="false" title="Black and white, no animation, for e-ink screens such as a BOOX">E-ink mode</button>
     <button type="button" class="btn small" id="install" hidden>Install as app</button>
   </div>
 </header>
@@ -1928,8 +1902,7 @@ function swIc(on){return '<svg viewBox="0 0 34 20" width="30" height="18" aria-h
 function svgIc(d){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'}
 /* ---------- ink sketches (G19, 29-Dec): draw with a pen inside a notes page ----------
    A sketch is an <img class="ink"> whose picture is an SVG made from its strokes; the strokes ride along
-   in data-ink so the sketch can be opened and changed again. Works with any pen, mouse or finger.
-   In the Android app on a BOOX, the BOOX pen draws the ink itself (no lag) and hands each stroke back. */
+   in data-ink so the sketch can be opened and changed again. Works with any pen, mouse or finger. */
 const INK_W=1000;
 function inkSvg(d){const h=d.h||600;let p="";
   for(const s of d.s){if(!s.p.length)continue;const w=(s.w||3)*(0.6+0.8*(s.p.reduce((a,q)=>a+(q[2]||50),0)/s.p.length/100));
@@ -1952,13 +1925,12 @@ function inkOpen(img){if(!body.isContentEditable)return;
   btn("More space",()=>{ink.d.h=Math.min(ink.d.h+400,4000);size();nRefresh()});
   const sp=mk("span","ink-sp");bar.append(sp);
   btn("Cancel",()=>inkClose(false));btn("Done",()=>inkClose(true),"primary");
-  function setTool(t){ink.tool=t;penB.classList.toggle("on",t==="pen");erB.classList.toggle("on",t==="eraser");if(ink.native)try{AND.penTool(t)}catch(e){}}
+  function setTool(t){ink.tool=t;penB.classList.toggle("on",t==="pen");erB.classList.toggle("on",t==="eraser");}
   ov.append(bar,wrap);document.body.append(ov);document.body.classList.add("ink-open");
   size();inkNative(true);
   const pts=[];let cur=null;
   const pos=e=>{const r=cv.getBoundingClientRect(),k=INK_W/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k,e.pressure&&e.pointerType!=="mouse"?e.pressure*100:50]};
   cv.addEventListener("pointerdown",e=>{if(e.pointerType==="pen")ink.penSeen=true;
-    if(ink.native&&ink.tool==="pen"&&e.pointerType==="pen")return; /* the BOOX pen already drew it */
     if(e.pointerType==="touch"&&ink.penSeen)return; /* palm resting on the screen */
     e.preventDefault();cv.setPointerCapture(e.pointerId);
     const er=ink.tool==="eraser"||(e.buttons&32)||e.button===5;
@@ -1978,18 +1950,8 @@ function draw(){const c=ctx();c.fillStyle="#fff";c.fillRect(0,0,INK_W,ink.d.h);
 function seg(a,b){const c=ctx();c.lineWidth=3*(0.6+0.8*(b[2]||50)/100);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
 function eraseAt(q){const r=14;const keep=ink.d.s.filter(s=>!s.p.some(p=>Math.abs(p[0]-q[0])<r&&Math.abs(p[1]-q[1])<r));
   if(keep.length!==ink.d.s.length){ink.undo.push(ink.d.s);ink.d.s=keep;ink.erased=true;draw()}}
-function nRefresh(){if(ink&&ink.native)try{AND.penRefresh()}catch(e){}}
-/* BOOX pen in the Android app: the firmware draws the ink over the canvas; strokes come back here in CSS pixels */
-function inkNative(on){if(!AND||!AND.penStart)return;
-  try{if(on){const r=ink.cv.getBoundingClientRect(),b=ink.ov.querySelector(".ink-bar").getBoundingClientRect();
-      ink.native=!!AND.penStart(JSON.stringify({l:r.left,t:Math.max(r.top,b.bottom),r:r.right,b:Math.min(r.bottom,innerHeight),w:3}))}
-    else{AND.penStop();ink.native=false}}catch(e){ink.native=false}}
-window.onBooxStroke=json=>{if(!ink)return;let pts;try{pts=JSON.parse(json)}catch(e){return}
-  const r=ink.cv.getBoundingClientRect(),k=INK_W/r.width;const p=pts.map(q=>[(q[0]-r.left)*k,(q[1]-r.top)*k,q[2]]).filter(q=>q[1]>=0&&q[1]<=ink.d.h);
-  if(!p.length)return;ink.undo.push(ink.d.s.slice());ink.d.s=ink.d.s.concat([{w:3,p}]);draw()};
-window.onBooxPenOff=()=>{if(ink)ink.native=false};
-window.onBooxErase=json=>{if(!ink)return;let pts;try{pts=JSON.parse(json)}catch(e){return}
-  const r=ink.cv.getBoundingClientRect(),k=INK_W/r.width;for(const q of pts)eraseAt([(q[0]-r.left)*k,(q[1]-r.top)*k]);draw();nRefresh()};
+function nRefresh(){}
+function inkNative(){}
 function inkClose(save){if(!ink)return;const o=ink;inkNative(false);ink=null;o.ov.remove();document.body.classList.remove("ink-open");
   if(!save)return;
   if(!o.d.s.length){if(o.img){o.img.remove();changed()}return}
@@ -2041,7 +2003,6 @@ function pgStart(e){
   pg={cv,left:br.left,top,cur:null,t:0,native:false};
   const c=cv.getContext("2d");c.setTransform(r,0,0,r,0,0);c.lineCap="round";c.lineJoin="round";c.strokeStyle="#000";pg.c=c;
   cv.addEventListener("pointerdown",pgDown);cv.addEventListener("pointermove",pgMove);cv.addEventListener("pointerup",pgUp);cv.addEventListener("pointercancel",pgUp);
-  if(e.pointerType==="pen"&&!eraseOn&&AND&&AND.penStart)try{pg.native=!!AND.penStart(JSON.stringify({l:br.left,t:top,r:br.right,b:bot,w:3}))}catch(x){pg.native=false}
   pgDown(e)}
 function pgPt(e){return[e.clientX,e.clientY,e.pressure&&e.pointerType!=="mouse"?e.pressure*100:50]}
 function pgDown(e){if(!pg)return;clearTimeout(pg.t);
@@ -2058,9 +2019,7 @@ function pgUp(){if(!pg)return;const cur=pg.cur;pg.cur=null;
   if(cur&&!cur.er&&cur.p.length&&!pg.native){pgCommit(cur.p);pg.c.clearRect(0,0,pg.cv.width,pg.cv.height)}
   pgIdle()}
 function pgIdle(){clearTimeout(pg.t);pg.t=setTimeout(pgEnd,2000)}
-function pgEnd(){if(!pg)return;const o=pg;pg=null;clearTimeout(o.t);if(o.native)try{AND.penStop()}catch(x){}o.cv.remove()}
-window.onBooxStroke=(f=>json=>{if(!pg)return f(json);let pts;try{pts=JSON.parse(json)}catch(e){return}pgCommit(pts.map(q=>[q[0],q[1],q[2]||50]));penNear();pgIdle()})(window.onBooxStroke);
-window.onBooxErase=(f=>json=>{if(!pg)return f(json);let pts;try{pts=JSON.parse(json)}catch(e){return}for(const q of pts)inkEraseAt(q[0],q[1]);try{AND.penRefresh()}catch(x){}pgIdle()})(window.onBooxErase);
+function pgEnd(){if(!pg)return;const o=pg;pg=null;clearTimeout(o.t);o.cv.remove()}
 function inkDown(e){if(ink||pg||!body.isContentEditable||!loadedId)return;
   const pen=e.pointerType==="pen";if(!pen&&!(drawOn&&e.pointerType==="mouse"))return;
   if(!pen&&!drawOn)return;
@@ -2073,7 +2032,7 @@ body.addEventListener("pointerover",e=>{if(e.pointerType==="pen")penNear()});
 body.addEventListener("focus",()=>{if(Date.now()-penAt<1500)body.blur()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pgEnd()});
 {const tb=document.getElementById("n-tb");const f=()=>tb.classList.toggle("more-r",tb.scrollWidth-tb.clientWidth-tb.scrollLeft>4);tb.addEventListener("scroll",f,{passive:true});addEventListener("resize",f);new MutationObserver(f).observe(tb,{childList:true,subtree:true,attributes:true});setTimeout(f,500)}
-function padSet(){body.style.paddingBottom=document.documentElement.classList.contains("pen-seen")||document.documentElement.hasAttribute("data-eink")?"calc("+(85+extraScr*100)+"vh)":""}
+function padSet(){body.style.paddingBottom=document.documentElement.classList.contains("pen-seen")?"calc("+(85+extraScr*100)+"vh)":""}
 addEventListener("scroll",()=>{if(!loadedId||pg)return;const vb=scrollY+innerHeight,dh=document.documentElement.scrollHeight;
   if(vb>dh-innerHeight*0.25&&extraScr<40){extraScr++;padSet();return}
   if(extraScr){const r=body.getBoundingClientRect(),used=Math.max(inkBottom,body.scrollHeight-parseFloat(getComputedStyle(body).paddingBottom||0));
@@ -2738,11 +2697,7 @@ const pb=document.getElementById("n-pages-btn");if(pb){const g=document.querySel
   pb.onclick=()=>{if(mq.matches){g.classList.add("show-tree");scrollTo({top:0});return}g.classList.toggle("wide");try{localStorage.setItem("nWide",g.classList.contains("wide")?"1":"0")}catch(e){}lab()}};})();
 </script>
 
-<script>/* e-ink mode switch (G19) */
-(function(){var b=document.getElementById("eink-tg");if(!b)return;var d=document.documentElement;
-function show(){b.setAttribute("aria-pressed",d.hasAttribute("data-eink")?"true":"false")}show();
-b.addEventListener("click",function(){var on=!d.hasAttribute("data-eink");try{localStorage.setItem("pl-eink",on?"1":"0")}catch(e){}
-if(on){d.setAttribute("data-eink","");d.setAttribute("data-theme","light")}else{d.removeAttribute("data-eink");d.removeAttribute("data-theme")}show()})})();</script>
+
 
 <div id="pm-veil"></div>
 <nav id="pm-drawer" aria-label="Menu" aria-hidden="true"></nav>
@@ -2917,7 +2872,7 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v57";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v58";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};
