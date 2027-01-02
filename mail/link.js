@@ -39,8 +39,8 @@ async function connect(sb,laptopPub,onState){
   await new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error("timeout")),20000);ch.subscribe(s=>{if(s==="SUBSCRIBED"){clearTimeout(t);ok()}else if(s==="CHANNEL_ERROR"){clearTimeout(t);no(new Error("refused"))}})});
   return{code:dev.code,
     pair(){return cast("pair",{pub:b64(dev.raw)})},
-    async ask(op,ms=20000){const n=b64(g.crypto.getRandomValues(new Uint8Array(18)));
-      const b=await seal(k,dev.code,"laptop",n,0,1,enc.encode(JSON.stringify({op,ts:Math.floor(Date.now()/1000)})));
+    async ask(op,args,ms=20000){const n=b64(g.crypto.getRandomValues(new Uint8Array(18)));
+      const b=await seal(k,dev.code,"laptop",n,0,1,enc.encode(JSON.stringify({...args,op,ts:Math.floor(Date.now()/1000)})));
       return new Promise((ok,no)=>{wait.set(n,{ok,parts:{},c:0,t:setTimeout(()=>{wait.delete(n);no(new Error("no answer"))},ms)});cast("m",{v:1,d:dev.code,to:"laptop",n,i:0,c:1,b})})},
     close(){sb.removeChannel(ch)}}}
 g.PlatypusMailLink={connect,_t:{deviceCode,deriveKeys,seal,open,b64,unb64,cat}};
