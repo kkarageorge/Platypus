@@ -40,13 +40,14 @@ iframe{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff
 <div id="app" hidden>
 <div id="left"><ul id="list" aria-label="Inbox"></ul></div>
 <div id="right"><button id="back" type="button">Back to inbox</button>
-<section id="mail" class="box" hidden><h2 id="subj"></h2><p class="muted" id="meta"></p><div class="row"><button id="reply" type="button" class="main">Reply</button><button id="replyall" type="button">Reply all</button></div><p class="muted" id="note" hidden></p><iframe id="body" title="Email" sandbox="" referrerpolicy="no-referrer"></iframe></section>
+<section id="mail" class="box" hidden><h2 id="subj"></h2><p class="muted" id="meta"></p><div class="row" id="replyrow"><button id="reply" type="button" class="main">Reply</button><button id="replyall" type="button">Reply all</button></div><p class="muted" id="note" hidden></p><iframe id="body" title="Email" sandbox="" referrerpolicy="no-referrer"></iframe></section>
 <section id="compose" class="box" hidden><h2 id="ctitle">New email</h2><p class="muted" id="cfrom"></p>
 <div class="f"><label for="to">To</label><input id="to" autocomplete="off" spellcheck="false" inputmode="email"></div>
 <div class="f"><label for="cc">Cc</label><input id="cc" autocomplete="off" spellcheck="false" inputmode="email"></div>
 <div class="f"><label for="subject">Subject</label><input id="subject" autocomplete="off"></div>
 <div id="ed"></div><div id="sign" aria-label="Your signature"></div>
 <div class="row"><button id="attach" type="button">Attach files</button><ul id="files" aria-label="Attached files"></ul></div>
+<p class="muted" id="big" hidden>That's over 10 MB. Some companies refuse emails this big, so check your inbox for a bounce.</p>
 <p class="muted" id="testing"></p>
 <div class="row" id="sendrow"><button id="send" type="button" class="main">Send</button><button id="discard" type="button">Discard</button></div>
 <div class="row" id="sure" hidden><span>Discard this email?</span><button id="sureyes" type="button">Discard</button><button id="sureno" type="button">Keep writing</button></div>
