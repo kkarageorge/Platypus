@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
   private WebView web;
   private String pendingTitle, pendingPage;
   private PermissionRequest pendingWebMic;
+  private android.webkit.ValueCallback<Uri[]> pendingFiles;
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle b) {
@@ -61,6 +62,8 @@ public class MainActivity extends Activity {
       @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { track(url); }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         Uri u = r.getUrl();
+        if (!r.isForMainFrame() && "about".equals(u.getScheme())) return false; // an email shown in its sealed box
+        if (debuggable()) android.util.Log.i("PlatypusTest", "LINK " + u.getScheme() + " main=" + r.isForMainFrame());
         if (inApp(u)) return false; // Platypus and its Microsoft / Supabase sign-in stay in the app
         // any other link (a website in a note, a document) opens in the phone's browser, so the back button
         // still leads back to Platypus and the page never loses its place
@@ -69,6 +72,19 @@ public class MainActivity extends Activity {
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
+      /** Attach files and Insert a picture in mail open the phone's own file picker. */
+      @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams p) {
+        if (debuggable()) android.util.Log.i("PlatypusTest", "PICKER onPlatypus=" + onPlatypus);
+        if (!onPlatypus) return false;
+        if (pendingFiles != null) pendingFiles.onReceiveValue(null);
+        pendingFiles = cb;
+        try {
+          Intent i = p.createIntent();
+          if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+          startActivityForResult(i, 3);
+        } catch (Exception e) { pendingFiles = null; cb.onReceiveValue(null); }
+        return true;
+      }
       @Override public void onPermissionRequest(PermissionRequest req) {
         runOnUiThread(() -> {
           if (!"kkarageorge.github.io".equals(req.getOrigin().getHost())) { req.deny(); return; }
@@ -154,6 +170,20 @@ public class MainActivity extends Activity {
     }
   }
 
+  @Override protected void onActivityResult(int code, int result, Intent d) {
+    super.onActivityResult(code, result, d);
+    if (code != 3 || pendingFiles == null) return;
+    Uri[] out = null;
+    if (result == RESULT_OK && d != null) {
+      android.content.ClipData c = d.getClipData();
+      if (c != null && c.getItemCount() > 0) { out = new Uri[c.getItemCount()]; for (int i = 0; i < out.length; i++) out[i] = c.getItemAt(i).getUri(); }
+      else if (d.getData() != null) out = new Uri[]{d.getData()};
+    }
+    pendingFiles.onReceiveValue(out); pendingFiles = null;
+  }
+
+  private boolean debuggable() { return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
+
   @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
     boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     if (code == 1) {
@@ -210,6 +240,13 @@ public class MainActivity extends Activity {
   private void selfTest() {
     if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
     String f = getIntent() == null ? null : getIntent().getStringExtra("selfTest");
+    if ("mail".equals(f)) { // the mail screen: an email in its sealed box must load, and a file button must open the picker
+      web.loadUrl(HOME + "mail/");
+      web.postDelayed(() -> web.evaluateJavascript("(function(){var f=document.createElement('iframe');f.setAttribute('sandbox','');f.onload=function(){document.title='boxed'};f.srcdoc='<p>made up</p>';document.body.append(f);"
+          + "var i=document.createElement('input');i.type='file';i.multiple=true;i.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99';document.body.append(i);return location.pathname})()",
+          r -> web.postDelayed(() -> android.util.Log.i("PlatypusTest", "MAIL path=" + r + " title=" + web.getTitle()), 3000)), 12000);
+      return;
+    }
     if (f == null || android.os.Build.VERSION.SDK_INT < 33) return;
     java.io.File file = new java.io.File(getFilesDir(), f);
     android.util.Log.i("PlatypusTest", "start " + file + " exists=" + file.exists() + " bytes=" + file.length()

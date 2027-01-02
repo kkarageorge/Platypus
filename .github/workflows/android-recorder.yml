@@ -65,7 +65,8 @@ jobs:
         with: { gradle-version: "8.10.2" }
       - name: Test copy of the app and a spoken sample
         run: |
-          (cd android && gradle --no-daemon assembleDebug)
+          # a high version, or the "Update Platypus?" box opens over the page and takes the taps
+          (cd android && VERSION_CODE=999999 gradle --no-daemon assembleDebug)
           sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg >/dev/null
           espeak-ng -s 140 -w sample.wav "Good morning. Let's go through the budget. Angelo will send the forecast by Friday. We agreed to move the meeting to Thursday."
           ffmpeg -loglevel error -y -i sample.wav -ac 1 -ar 44100 -c:a aac -b:a 64k -f adts sample.aac

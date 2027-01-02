@@ -30,4 +30,17 @@ adb shell pidof $P >/dev/null || { echo "App is not running any more"; ok=0; }
 grep -q "RESULT" emulator-log.txt || { echo "Transcriber never answered"; ok=0; }
 grep -q "exists=true" emulator-log.txt || { echo "Sample didn't reach the app"; ok=0; }
 grep -q "RESULT lines=[1-9]" emulator-log.txt && echo "Speech recognised on the emulator" || echo "No speech recognised on the emulator (reported only)"
+# mail screen: opens in the app, shows an email box, and the file button opens the phone's picker
+adb shell am force-stop $P; adb logcat -c
+adb shell am start -W -n $P/.MainActivity --es selfTest mail
+for i in $(seq 1 30); do sleep 2; adb logcat -d -s PlatypusTest:I AndroidRuntime:E > emulator-mail.txt; grep -q "MAIL" emulator-mail.txt && break; done
+cat emulator-mail.txt
+grep -q "MAIL path=.*mail/.* title=boxed" emulator-mail.txt || { echo "Mail screen or its email box didn't load"; ok=0; }
+grep -q "LINK about" emulator-mail.txt && { echo "An email box was sent to another app"; ok=0; }
+adb shell dumpsys window | grep -m1 mCurrentFocus
+SIZE=$(adb shell wm size | tail -1 | grep -oE "[0-9]+x[0-9]+"); echo "Screen $SIZE"
+adb shell input tap $(( ${SIZE%x*} / 2 )) $(( ${SIZE#*x} / 2 )); sleep 6
+adb logcat -d -s PlatypusTest:I | grep "PICKER" || echo "The page never asked for a file"
+adb shell dumpsys activity activities | grep -m3 -iE "ResumedActivity|topResumed"
+adb shell dumpsys activity activities | grep -iE "ResumedActivity" | grep -qiE "documentsui|photopicker|chooser|resolver|mediaprovider" || { echo "The file picker didn't open"; ok=0; }
 [ $ok = 1 ] && echo "Emulator check passed" || exit 1

@@ -84,7 +84,7 @@ async function start(){
   state("Connecting…");try{link=await PlatypusMailLink.connect(sb,LAPTOP_PUB,onState)}catch(e){return state("Couldn't open the private link. Refresh to try again.","bad")}
   check()}
 $("again").onclick=$("retryb").onclick=()=>{accs=[];approved=false;check()};$("new").onclick=()=>compose();$("reply").onclick=()=>compose("one");$("replyall").onclick=()=>compose("all");
-$("send").onclick=send;$("attach").onclick=()=>{const i=document.createElement("input");i.type="file";i.multiple=true;i.onchange=()=>addFiles(i.files);i.click()};
+$("send").onclick=send;$("attach").onclick=()=>{const i=document.createElement("input");i.type="file";i.multiple=true;i.hidden=true;i.onchange=()=>{addFiles(i.files);i.remove()};i.oncancel=()=>i.remove();document.body.append(i);i.click()};
 $("compose").addEventListener("dragover",e=>e.preventDefault());$("compose").addEventListener("drop",e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
 $("undob").onclick=undo;$("discard").onclick=()=>discard(false);$("sureyes").onclick=()=>discard(true);$("sureno").onclick=()=>{show("sure",false);show("sendrow",true);ed.focus()};
 $("back").onclick=()=>{if(writing()){state("You have an unsent email open. Send or discard it first.","bad");return}pane("");state("")};
