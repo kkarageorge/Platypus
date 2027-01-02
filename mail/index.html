@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Platypus mail test</title><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://kigbyxxmhxxfdqqacrfc.supabase.co wss://kigbyxxmhxxfdqqacrfc.supabase.co; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+:root{--bg:#f7f9fc;--card:#fff;--fg:#0f1b33;--muted:#34415a;--line:#9fb0c6;--accent:#174a7c;--accent-fg:#fff;--warn:#b42318;--ok:#1a7f37}
+@media (prefers-color-scheme:dark){:root{--bg:#0c121c;--card:#223148;--fg:#f2f5fa;--muted:#c3cede;--line:#4a5d7a;--accent:#6fa8dc;--accent-fg:#0f1622;--warn:#ff8a7a;--ok:#6fd38a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 Arial,Helvetica,sans-serif}
+main{max-width:1360px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+p{margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
+#state{font-weight:bold}#state.bad{color:var(--warn)}#state.ok{color:var(--ok)}
+button,a.btn{font:bold 16px Arial,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--accent);cursor:pointer;text-decoration:none;display:inline-block}
+button.main{background:var(--accent);color:var(--accent-fg)}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 16px}
+#code{font:bold 24px Consolas,monospace;letter-spacing:2px;margin:0 0 12px}
+#subj{font-size:18px;margin:0 0 4px;overflow-wrap:anywhere}
+iframe{width:100%;height:60vh;border:1px solid var(--line);border-radius:8px;background:#fff}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Mail test</h1><p class="muted">A test page for the private link to the laptop. It can only read.</p>
+<p id="state" role="status">Checking your sign-in…</p>
+<div id="signin" hidden><a class="btn" href="../">Open Platypus to sign in</a></div>
+<div id="pair" class="box" hidden><p>This browser isn't approved yet. Send Claude this code, and the laptop will let it in.</p><p id="code"></p><div class="row"><button id="copy" type="button">Copy code</button><button id="again" type="button">Check again</button></div></div>
+<div id="retry" class="row" hidden><button id="retryb" type="button">Try again</button></div>
+<div id="tools" class="row" hidden><button id="sample" type="button" class="main">Show a made-up email</button><button id="real" type="button">Show my test email</button></div>
+<section id="mail" class="box" hidden><h2 id="subj"></h2><p class="muted" id="meta"></p><iframe id="body" title="Email" sandbox="" referrerpolicy="no-referrer"></iframe><p class="muted" id="pics" hidden>Pictures aren't shown in this test.</p></section>
+</main>
+<script src="../vendor/supabase.js"></script><script src="../vendor/purify.min.js"></script><script src="link.js"></script><script src="page.js"></script>
+</body></html>
