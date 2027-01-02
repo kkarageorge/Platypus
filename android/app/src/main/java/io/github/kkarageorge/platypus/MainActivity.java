@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
     web.setWebChromeClient(new WebChromeClient() {
       /** Attach files and Insert a picture in mail open the phone's own file picker. */
       @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams p) {
+        if (debuggable()) android.util.Log.i("PlatypusTest", "PICKER onPlatypus=" + onPlatypus);
         if (!onPlatypus) return false;
         if (pendingFiles != null) pendingFiles.onReceiveValue(null);
         pendingFiles = cb;
