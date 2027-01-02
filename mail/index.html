@@ -1,33 +1,56 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Platypus mail test</title><meta name="robots" content="noindex">
+<title>Platypus mail</title><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://kigbyxxmhxxfdqqacrfc.supabase.co wss://kigbyxxmhxxfdqqacrfc.supabase.co; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="../icons/icon-192.png">
 <style>
-:root{--bg:#f7f9fc;--card:#fff;--fg:#0f1b33;--muted:#34415a;--line:#9fb0c6;--accent:#174a7c;--accent-fg:#fff;--warn:#b42318;--ok:#1a7f37}
-@media (prefers-color-scheme:dark){:root{--bg:#0c121c;--card:#223148;--fg:#f2f5fa;--muted:#c3cede;--line:#4a5d7a;--accent:#6fa8dc;--accent-fg:#0f1622;--warn:#ff8a7a;--ok:#6fd38a;color-scheme:dark}}
-*{box-sizing:border-box}
+:root{--bg:#f7f9fc;--card:#fff;--fg:#0f1b33;--muted:#34415a;--line:#9fb0c6;--cell:#eef3fa;--accent:#174a7c;--accent-fg:#fff;--warn:#b42318;--ok:#1a7f37}
+@media (prefers-color-scheme:dark){:root{--bg:#0c121c;--card:#223148;--fg:#f2f5fa;--muted:#c3cede;--line:#4a5d7a;--cell:#141e2d;--accent:#6fa8dc;--accent-fg:#0f1622;--warn:#ff8a7a;--ok:#6fd38a;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 Arial,Helvetica,sans-serif}
 main{max-width:1360px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:0 0 4px}
-p{margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
-#state{font-weight:bold}#state.bad{color:var(--warn)}#state.ok{color:var(--ok)}
-button,a.btn{font:bold 16px Arial,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--accent);cursor:pointer;text-decoration:none;display:inline-block}
-button.main{background:var(--accent);color:var(--accent-fg)}button:disabled{opacity:.5;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px}
+h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 4px;overflow-wrap:anywhere}p{margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
+#state{font-size:14px;min-height:20px;margin:0 0 12px}#state.bad{color:var(--warn);font-weight:bold}#state.ok{color:var(--ok);font-weight:bold}
+button,a.btn{font:bold 15px Arial,sans-serif;min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--accent);cursor:pointer;text-decoration:none;display:inline-block}
+button.main{background:var(--accent);color:var(--accent-fg)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;color:var(--fg)}.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 16px}
 #code{font:bold 24px Consolas,monospace;letter-spacing:2px;margin:0 0 12px}
-#subj{font-size:18px;margin:0 0 4px;overflow-wrap:anywhere}
-iframe{width:100%;height:60vh;border:1px solid var(--line);border-radius:8px;background:#fff}
-[hidden]{display:none!important}
+#app{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:16px;align-items:start}
+#list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);max-height:78vh;overflow:auto}
+#list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--fg);font-weight:normal;padding:10px 12px}
+#list li:last-child button{border-bottom:0}#list button.un b{color:var(--accent)}#list button[aria-current=true]{background:var(--cell)}
+#list b,#list span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .top{display:flex;gap:8px;align-items:baseline}#list .top b{flex:1}#list .top span{font-size:13px;color:var(--muted)}
+#list button:not(.un) b{font-weight:normal}
+iframe{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}#body{height:56vh}#quote{height:220px}
+.f{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin:0 0 8px}.f label{flex:0 0 60px;color:var(--muted);font-size:14px}.f input{flex:1;min-width:0;border:0;background:none;color:inherit;font:16px Arial,sans-serif;padding:9px 4px}
+#sign{font:11pt/15pt Arial,sans-serif;padding:12px 16px 0;margin:0 0 12px;opacity:.85}#undo{display:flex;align-items:center;gap:12px}
+@media (max-width:800px){#app{grid-template-columns:minmax(0,1fr)}#app.reading #left{display:none}#app:not(.reading) #right{display:none}main{padding:12px}}
+@media (min-width:801px){#back{display:none}}
+#back{margin:0 0 12px}
 </style></head><body><main>
-<h1>Mail test</h1><p class="muted">A test page for the private link to the laptop. It can only read.</p>
+<header><h1>Mail</h1><div class="seg" id="accs" role="group" aria-label="Mailbox"></div><button id="new" class="main" type="button" hidden>New email</button></header>
 <p id="state" role="status">Checking your sign-in…</p>
 <div id="signin" hidden><a class="btn" href="../">Open Platypus to sign in</a></div>
-<div id="pair" class="box" hidden><p>This browser isn't approved yet. Send Claude this code, and the laptop will let it in.</p><p id="code"></p><div class="row"><button id="copy" type="button">Copy code</button><button id="again" type="button">Check again</button></div></div>
 <div id="retry" class="row" hidden><button id="retryb" type="button">Try again</button></div>
-<div id="tools" class="row" hidden><button id="sample" type="button" class="main">Show a made-up email</button><button id="real" type="button">Show my test email</button></div>
-<section id="mail" class="box" hidden><h2 id="subj"></h2><p class="muted" id="meta"></p><iframe id="body" title="Email" sandbox="" referrerpolicy="no-referrer"></iframe><p class="muted" id="pics" hidden>Pictures aren't shown in this test.</p></section>
+<div id="pair" class="box" hidden><p>This browser isn't approved yet. Send Claude this code, and the laptop will let it in.</p><p id="code"></p><div class="row"><button id="copy" type="button">Copy code</button><button id="again" type="button">Check again</button></div></div>
+<div id="app" hidden>
+<div id="left"><ul id="list" aria-label="Inbox"></ul></div>
+<div id="right"><button id="back" type="button">Back to inbox</button>
+<section id="mail" class="box" hidden><h2 id="subj"></h2><p class="muted" id="meta"></p><div class="row"><button id="reply" type="button" class="main">Reply</button><button id="replyall" type="button">Reply all</button></div><p class="muted" id="note" hidden></p><iframe id="body" title="Email" sandbox="" referrerpolicy="no-referrer"></iframe></section>
+<section id="compose" class="box" hidden><h2 id="ctitle">New email</h2><p class="muted" id="cfrom"></p>
+<div class="f"><label for="to">To</label><input id="to" autocomplete="off" spellcheck="false" inputmode="email"></div>
+<div class="f"><label for="cc">Cc</label><input id="cc" autocomplete="off" spellcheck="false" inputmode="email"></div>
+<div class="f"><label for="subject">Subject</label><input id="subject" autocomplete="off"></div>
+<div id="ed"></div><div id="sign" aria-label="Your signature"></div>
+<p class="muted" id="testing"></p>
+<div class="row" id="sendrow"><button id="send" type="button" class="main">Send</button><button id="discard" type="button">Discard</button></div>
+<div class="row" id="sure" hidden><span>Discard this email?</span><button id="sureyes" type="button">Discard</button><button id="sureno" type="button">Keep writing</button></div>
+<div id="undo" class="row" hidden><button id="undob" type="button">Undo</button><span id="undot"></span></div>
+<div id="qwrap" hidden><p class="muted">The email below is added under your reply.</p><iframe id="quote" title="Original email" sandbox="" referrerpolicy="no-referrer"></iframe></div></section>
+<p id="none" class="muted">Pick an email to read it, or write a new one.</p></div></div>
 </main>
-<script src="../vendor/supabase.js"></script><script src="../vendor/purify.min.js"></script><script src="link.js"></script><script src="page.js"></script>
+<script src="../vendor/supabase.js"></script><script src="../vendor/purify.min.js"></script><script src="../shared/kk-editor.js"></script><script src="link.js"></script><script src="page.js"></script>
 </body></html>
