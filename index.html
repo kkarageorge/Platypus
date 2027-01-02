@@ -578,9 +578,10 @@ body.view-needs #sprintbar{display:none}
 
 /* ---- phone menu (29-Dec, KK is left-handed): on phones the top tabs move into a drawer that slides in from the
    left, opened by the menu button at the left end of the header bar (KK didn't want a floating button) ---- */
+#views{display:none!important}/* 2-Jan KK: Board only. Backlog opens from the bucket list on the board */
 #pm-btn,#pm-veil,#pm-drawer,#pm-where{display:none}
 @media (max-width:600px){
-  #ob-tabs,#views{display:none!important}
+  #ob-tabs{display:none!important}
   #orgbar .ob-brand{font-size:19px!important;gap:8px!important;font-weight:bold}
   #pm-where{display:block!important;margin-left:auto;font-size:15px;color:var(--muted,#616161);white-space:nowrap}
   #pm-btn{display:flex;flex:0 0 auto;width:44px;height:44px;margin:0 2px 0 -6px;border-radius:8px;align-items:center;justify-content:center;background:none;color:var(--fg);border:0;cursor:pointer}
@@ -595,23 +596,27 @@ body.view-needs #sprintbar{display:none}
   @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #orgbar{background:var(--card);border-bottom-color:var(--line)}:root:not([data-theme="light"]) #orgbar .ob-brand{color:var(--fg)}}
   #pm-veil{position:fixed;inset:0;z-index:56;background:rgba(0,0,0,.35)}
   #pm-veil.open{display:block}
+  /* 2-Jan KK (G33): simple list. A line icon on every row, no headings, bottom rows always in view. Same sizes in all his apps. */
   #pm-drawer{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:57;width:min(300px,82vw);background:var(--card,#fff);color:var(--fg);
-    box-shadow:2px 0 14px rgba(0,0,0,.25);transform:translateX(-105%);transition:transform .2s ease;padding:16px 0 calc(16px + env(safe-area-inset-bottom,0px))}
-  #pm-drawer.open{transform:none}
-  #pm-drawer .pm-head{display:flex;align-items:center;gap:10px;padding:4px 18px 14px;font-size:20px;font-weight:bold;border-bottom:1px solid var(--line)}
-  #pm-drawer .pm-head img{height:30px;width:auto}
-  #pm-drawer .pm-sp{flex:1}
-  #pm-drawer .pm-grp{padding:14px 18px 4px;font-size:13px;color:var(--muted,#616161);text-transform:uppercase;letter-spacing:.04em}
-  #pm-drawer button.pm-it{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 18px;border:0;background:none;color:inherit;font:inherit;font-size:17px;text-align:left;cursor:pointer}
-  #pm-drawer button.pm-it[aria-current="true"]{font-weight:bold;background:var(--cell);box-shadow:inset 4px 0 0 var(--accent)}
-  #pm-drawer .nv-count{margin-left:auto}
-  #pm-drawer .pm-head{padding-left:10px;gap:8px}
-  #pm-drawer .pm-x{display:flex;flex:0 0 auto;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:8px;background:none;color:var(--fg);cursor:pointer}
+    box-shadow:2px 0 14px rgba(0,0,0,.25);transform:translateX(-105%);visibility:hidden;transition:transform .2s ease-out,visibility 0s linear .2s;padding:0 0 env(safe-area-inset-bottom,0px)}
+  #pm-drawer.open{transform:none;visibility:visible;transition:transform .2s ease-out}
+  #pm-drawer .pm-head{display:flex;align-items:center;flex:none;box-sizing:border-box;height:56px;padding-left:4px;font-size:19px;font-weight:bold;color:#3D4D1E;border-bottom:1px solid var(--line)}
+  #pm-drawer .pm-head img{width:28px;height:28px;border-radius:20%;margin-right:8px}
+  #pm-drawer .pm-x{display:flex;flex:none;width:44px;height:44px;margin-right:10px;align-items:center;justify-content:center;border:0;border-radius:8px;background:none;color:var(--fg);cursor:pointer}
   #pm-drawer .pm-x svg{width:26px;height:26px}
-  #pm-drawer .pm-upd{border-top:1px solid var(--line);padding-top:4px}
-  #pm-drawer .pm-upd svg{width:22px;height:22px;flex:0 0 auto}
+  #pm-drawer .pm-mid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0}
+  #pm-drawer button.pm-it{display:flex;align-items:center;gap:14px;box-sizing:border-box;width:100%;min-height:46px;padding:0 16px 0 18px;border:0;background:none;color:inherit;font:inherit;font-size:17px;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #pm-drawer button.pm-it:active{background:var(--cell)}
+  #pm-drawer button.pm-it[aria-current="true"]{font-weight:bold;background:var(--cell);box-shadow:inset 4px 0 0 var(--accent)}
+  #pm-drawer .pm-it svg{width:22px;height:22px;flex:none}
+  #pm-drawer .pm-upd{flex:none;border-top:1px solid var(--line);padding:2px 0}
+  #pm-drawer .pm-ver{margin-left:auto;font-size:13px;color:var(--muted,#616161);white-space:nowrap}
+  #pm-drawer .pm-msg{margin:0;padding:0 16px 8px 54px;font-size:13px;color:var(--muted,#616161)}
+  #pm-drawer .pm-msg:empty{display:none}
+  :root[data-theme="dark"] #pm-drawer .pm-head{color:var(--fg)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #pm-drawer .pm-head{color:var(--fg)}}
+  @media (prefers-reduced-motion:reduce){#pm-drawer,#pm-drawer.open{transition:none}}
   #pl-acct{display:none!important}
-  #pm-drawer .pm-ver{margin:0;padding:0 18px 4px 50px;font-size:13px;color:var(--muted,#616161)}
 }
 /* ---- ink sketches (G19) ---- */
 #n-edwrap{position:relative}
@@ -958,7 +963,7 @@ const highOpen=(pid,exceptId)=>tasks.filter(t=>projOf(t)===pid&&t.id!==exceptId&
 let whoFilter=["all","high","medium","low"].includes(ls.get("prioFilter"))?ls.get("prioFilter"):"all";
 const passWho=t=>whoFilter==="all"||prioOf(t)===whoFilter;
 let groupBy=["epic","owner","none"].includes(ls.get("viewBy2"))?ls.get("viewBy2"):"none";
-let view=LINK?LINK.base:(ls.get("view")==="backlog"?"backlog":"board");/* 31-Dec KK: Needs you removed */
+let view=LINK?LINK.base:"board";/* 31-Dec KK: Needs you removed */
 function applyLinkSync(L){
   view=L.base;const q=L.q;
   const w=(q.get("who")||"").toLowerCase();const wm={all:"all",kk:"all",mine:"all",claude:"all",high:"high",medium:"medium",low:"low"};
@@ -1079,6 +1084,7 @@ function render(){
 }
 
 /* ---- board ---- */
+const backlogCount=()=>projTasks().filter(t=>sprintOf(t)===""&&statusOf(t)!=="done").length;
 function renderSprintBar(a){
   const bar=el("div","sprintbar");
   const all=projTasks().filter(t=>sprintOf(t)===a.id&&!t.cleared);const done=all.filter(t=>statusOf(t)==="done").length;
@@ -1087,7 +1093,9 @@ function renderSprintBar(a){
   const pick=el("select","sb-pick");pick.setAttribute("aria-label","Bucket shown on the board");
   const act=activeSprint();const opts=[act,a,...plannedSprints()].filter((x,i,arr)=>x&&arr.findIndex(y=>y&&y.id===x.id)===i);
   for(const b of opts){const o=el("option",null,b.name||"Bucket");o.value=b.id;pick.append(o)}
-  pick.value=a.id;pick.onchange=()=>{peekBucket=null;focusBucket(pick.value)};
+  const nb=backlogCount();pick.append(document.createElement("hr"));
+  for(const [v,l] of [["*backlog","Backlog ("+nb+(nb===1?" card)":" cards)")],["*new","New bucket…"]]){const o=el("option",null,l);o.value=v;pick.append(o)}
+  pick.value=a.id;pick.onchange=()=>{const v=pick.value;if(v[0]==="*"){pick.value=a.id;if(v==="*new")openSprint(null);else setView("backlog");return}peekBucket=null;focusBucket(v)};
   nm.append(pick);
   if(peekBucket&&a.id===peekBucket){const pk=el("span","peek","Opened from a link. ");const bk=el("button","more","Back to my board");bk.type="button";bk.onclick=()=>{peekBucket=null;render()};pk.append(bk);nm.append(pk)}
   if(a.goal)nm.append(el("span","goal",a.goal));top.append(nm);
@@ -1299,7 +1307,8 @@ function renderBacklog(){
   for(const s of plannedSprints())secs.push({sprint:s});
   secs.push({sprint:null});
   const top=el("div","row");
-  top.append(el("span","hint","Drag a task to move it between buckets and the backlog."));
+  const back=el("button","btn small","‹ Board");back.type="button";back.onclick=()=>setView("board");top.append(back);
+  top.style.justifyContent="flex-start";top.append(el("span","hint","Drag a task to move it between buckets and the backlog."));
   const fb=el("div","ms");
   const lbl=blSet.size===4?"All statuses":blSet.size===3&&!blSet.has("done")?"Not done":[...blSet].map(statusName).join(", ");
   const tb=el("button","btn small ms-btn","Status: "+lbl+" ▾");tb.type="button";tb.setAttribute("aria-expanded",blOpen);
@@ -1663,7 +1672,7 @@ $("proj-new").onclick=()=>openProject(null);
 $("proj").onchange=e=>{curProject=e.target.value;peekBucket=null;ls.set("project",curProject);render()};
 
 /* ---- switches ---- */
-function setView(v){view=v;ls.set("view",v);try{history.replaceState(null,"","#"+v)}catch(e){}render()}
+function setView(v){view=v;try{history.replaceState(null,"","#"+v)}catch(e){}render();if(window.pmWhere)pmWhere()}
 document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
 window.addEventListener("hashchange",()=>{const L=readLink();if(L.base==="needs")L.base="board";if(L.base==="backlog"||L.base==="board"||L.base==="needs"){if(L.q.toString()){LINK=L;applyLinkSync(L);if(loaded)applyLinkData();else render()}else{view=L.base;render()}}});
 document.querySelectorAll("#who button").forEach(b=>b.onclick=()=>{whoFilter=b.dataset.w;ls.set("prioFilter",whoFilter);render()});
@@ -2861,40 +2870,41 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 (function(){
   const btn=document.getElementById("pm-btn"),veil=document.getElementById("pm-veil"),dr=document.getElementById("pm-drawer");
   const vb=v=>document.querySelector('#views button[data-v="'+v+'"]'),mb=m=>document.querySelector('#ob-tabs button[data-m="'+m+'"]');
-  const items=[{g:"Task Board"},{t:"Board",v:"board"},{t:"Backlog",v:"backlog"},{g:"Notes"},{t:"Notebook",m:"notes"},{g:"Calendar"},{t:"Calendar",m:"cal"}];
+  const items=[{t:"Board",v:"board",i:"M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9.3 4v16M14.7 4v16"},
+    {t:"Notebook",m:"notes",i:"M7 3.5h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7zM4.5 8H7M4.5 12H7M4.5 16H7M11 8.5h4M11 12h4"},
+    {t:"Calendar",m:"cal",i:"M6 5.5h12a2 2 0 0 1 2 2v10.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4"}];
+  const IC={upd:"M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5",out:"M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"};
+  function row(t,path,go){const b=document.createElement("button");b.type="button";b.className="pm-it";
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+    const s=document.createElement("span");s.textContent=t;b.append(s);b.onclick=go;return b}
   function build(){dr.textContent="";
     const h=document.createElement("div");h.className="pm-head";const lg=document.getElementById("ob-logo");if(lg&&lg.src){const im=document.createElement("img");im.src=lg.src;im.alt="";h.append(im)}
     h.append(document.createTextNode("Platypus"));
     const x=document.createElement("button");x.type="button";x.className="pm-x";x.setAttribute("aria-label","Close menu");x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.onclick=close;h.prepend(x);dr.append(h);
-    const inNotes=!document.getElementById("mod-notes").hidden,inCal=!document.getElementById("mod-cal").hidden,inTasks=!inNotes&&!inCal;
+    const inNotes=!document.getElementById("mod-notes").hidden,inCal=!document.getElementById("mod-cal").hidden;
+    const mid=document.createElement("div");mid.className="pm-mid";dr.append(mid);
     for(const it of items){
-      if(it.g){const g=document.createElement("div");g.className="pm-grp";g.textContent=it.g;dr.append(g);continue}
-      const b=document.createElement("button");b.type="button";b.className="pm-it";b.textContent=it.t;
-      const cur=it.m?(it.m==="cal"?inCal:inNotes):(inTasks&&vb(it.v)&&vb(it.v).getAttribute("aria-pressed")==="true");b.setAttribute("aria-current",String(!!cur));
-      if(it.v==="needs"){const c=document.getElementById("nv-count");if(c&&c.textContent.trim()){const sp=document.createElement("span");sp.className="nv-count";sp.textContent=c.textContent.trim();b.append(sp)}}
-      b.onclick=()=>close(false,()=>{if(it.m){const x=mb(it.m);if(x)x.click();return}
-        const t=mb("tasks");if(t&&document.getElementById("mod-tasks").hidden)t.click();const x=vb(it.v);if(x)x.click()});
-      dr.append(b)}
-    const sp=document.createElement("div");sp.className="pm-sp";dr.append(sp);
+      const b=row(it.t,it.i,()=>close(false,()=>{if(it.m){const x=mb(it.m);if(x)x.click();return}
+        const t=mb("tasks");if(t&&document.getElementById("mod-tasks").hidden)t.click();const x=vb(it.v);if(x)x.click()}));
+      b.setAttribute("aria-current",String(it.m==="cal"?inCal:it.m==="notes"?inNotes:!inNotes&&!inCal));
+      mid.append(b)}
     const up=document.createElement("div");up.className="pm-upd";
-    const ub=document.createElement("button");ub.type="button";ub.className="pm-it";ub.id="pm-upd-btn";
-    ub.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
-    ub.append(document.createTextNode("Check for updates"));
-    const st=document.createElement("p");st.className="pm-ver";st.id="pm-upd-st";st.setAttribute("aria-live","polite");st.textContent=verText();
-    ub.onclick=checkUpdates;up.append(ub,st);
-    const acct=document.getElementById("pl-acct");if(acct){const so=document.createElement("button");so.type="button";so.className="pm-it pm-out";so.textContent="Sign out";so.onclick=()=>close(false,()=>acct.click());up.append(so)}
+    const ub=row("Check for updates",IC.upd,checkUpdates);ub.id="pm-upd-btn";
+    const st=document.createElement("span");st.className="pm-ver";st.id="pm-upd-st";st.setAttribute("aria-live","polite");st.textContent=verText();ub.append(st);
+    const ms=document.createElement("p");ms.className="pm-msg";ms.id="pm-upd-msg";ms.setAttribute("role","status");up.append(ub,ms);
+    const acct=document.getElementById("pl-acct");if(acct)up.append(row("Sign out",IC.out,()=>close(false,()=>acct.click())));
     dr.append(up)}
   const AND=window.PlatypusAndroid||null;
-  function verText(){let v="";try{if(AND&&AND.version)v="App version "+AND.version()}catch(e){}return v||"Platypus web app"}
+  function verText(){let v="";try{if(AND&&AND.version)v="v"+AND.version()}catch(e){}return v}
   let upBusy=false;
-  async function checkUpdates(){if(upBusy)return;upBusy=true;const st=document.getElementById("pm-upd-st"),say=t=>{if(st)st.textContent=t};say("Checking…");
+  async function checkUpdates(){if(upBusy)return;upBusy=true;const st=document.getElementById("pm-upd-st"),ms=document.getElementById("pm-upd-msg"),say=(t,long)=>{if(st)st.textContent=long?verText():t;if(ms)ms.textContent=long?t:""};say("Checking…");
     try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);
       if(m&&window.PLATYPUS_V&&m[1]!==window.PLATYPUS_V){say("Updating…");try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload();return}}
-    catch(e){upBusy=false;say("Couldn't check. Try again.");return}
+    catch(e){upBusy=false;say("Couldn't check. Try again.",1);return}
     if(AND&&AND.checkUpdate){window.onPlatypusUpdate=s=>{upBusy=false;
-        if(s==="newer"){say("Update found");close()}else if(s==="busy")say("Finish the recording, then check again");else if(s==="error")say("Couldn't check. Try again.");else say("You're up to date · "+verText())};
-      AND.checkUpdate();setTimeout(()=>{if(upBusy){upBusy=false;say("Couldn't check. Try again.")}},20000);return}
-    upBusy=false;say("You're up to date · "+verText())}
+        if(s==="newer"){say("Update found");close()}else if(s==="busy")say("Finish the recording, then check again",1);else if(s==="error")say("Couldn't check. Try again.",1);else say("Up to date")};
+      AND.checkUpdate();setTimeout(()=>{if(upBusy){upBusy=false;say("Couldn't check. Try again.",1)}},20000);return}
+    upBusy=false;say("Up to date")}
   function open(){if(!(history.state&&history.state.pm))history.pushState({pm:1},"",location.href);build();dr.classList.add("open");veil.classList.add("open");dr.setAttribute("aria-hidden","false");btn.setAttribute("aria-expanded","true");const f=dr.querySelector('.pm-it[aria-current="true"]')||dr.querySelector(".pm-it");if(f)f.focus()}
   let after=null;
   function close(fromBack,then){if(fromBack!==true&&history.state&&history.state.pm){after=typeof then==="function"?then:null;history.back();return}if(typeof then==="function")setTimeout(then,0);dr.classList.remove("open");veil.classList.remove("open");dr.setAttribute("aria-hidden","true");btn.setAttribute("aria-expanded","false")}
@@ -2914,7 +2924,7 @@ if(!$("mod-cal").hidden)window.platypusCal.open();
 </script>
 <script>
 /* Tells an open page when a newer version is live (the version is the cache name in sw.js). */
-(function(){const MINE="platypus-v61";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
+(function(){const MINE="platypus-v62";window.PLATYPUS_V=MINE;let shown=false,snooze=0;
 async function chk(){if(shown||Date.now()<snooze||!navigator.onLine)return;try{const t=await(await fetch("sw.js?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/CACHE="([^"]+)"/);if(m&&m[1]!==MINE){shown=true;document.getElementById("app-upd").hidden=false}}catch(e){}}
 document.getElementById("app-upd-go").onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()};
 document.getElementById("app-upd-x").onclick=()=>{document.getElementById("app-upd").hidden=true;shown=false;snooze=Date.now()+36e5};

@@ -14,6 +14,8 @@ KK's task board and notes, as an installable web app.
 - Active-bucket cards untouched for 10 days show a quiet "N days quiet" tag.
 - Older cards without these fields still display as before.
 
+The menu and tabs show Board only. The backlog opens from the bucket list on the board (last choices: Backlog, New bucket), or from a `#backlog` link.
+
 Deep links: `#board?card=G12`, `#board?p=P&b=<bucket>`, `#backlog?p=L&st=all`, `#notes?page=<id>`, `#needs`.
 
 ## Osprey link
